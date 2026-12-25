@@ -124,7 +124,7 @@ const View = (() => {
     const [, sk, hc] = LOOKS[n], S = SKIN(sk), CR = '#fff4dc', cap = (y, z) => ball(.49, hc, 0, y, z, .93, 1.02, .9);
     const g = G(ball(.46, S, 0, 0, 0, .97, 1.1, .97), ball(.05, SKIN('#' + new T.Color(sk).multiplyScalar(.8).getHexString()), 0, -.045, .455), ball(.1, S, -.47, -.03, 0), ball(.1, S, .47, -.03, 0), ball(.092, '#ff7f92', -.33, -.11, .325, .62, 1, .4), ball(.092, '#ff7f92', .33, -.11, .325, .62, 1, .4));
     if (n !== 4) g.add(rope('smile', [[-.1, -.17, .425], [0, -.22, .43], [.1, -.17, .425]], .02, '#6e1f1c'));
-    if (n === 0) g.add(cap(.13, -.12), ball(.24, hc, 0, .56, -.12), ball(.17, hc, -.27, .31, .27, .7, 1.3, .7), ball(.17, hc, .23, .33, .27, .7, 1.4, .7), ring(.15, .02, '#8a4a5a', -.185, .06, .45), ring(.15, .02, '#8a4a5a', .185, .06, .45));
+    if (n === 0) g.add(cap(.13, -.12), ball(.24, hc, 0, .56, -.12), ball(.17, hc, -.27, .31, .27, .7, 1.3, .7), ball(.17, hc, .23, .33, .27, .7, 1.4, .7), ring(.16, .02, '#8a4a5a', -.2, .035, .45), ring(.16, .02, '#8a4a5a', .2, .035, .45));
     if (n === 1) g.add(cap(.02, -.1), ball(.5, '#e8532e', 0, .19, -.05, .75, 1.02, .98), box(.62, .08, .38, '#e8532e', 0, .2, -.62, .03), ball(.07, CR, 0, .58, -.05), rope('band', [[-.36, .17, .34], [0, .15, .47], [.36, .17, .34]], .05, CR));
     if (n === 2) { g.add(cap(.1, -.09)); [[-.4, .18, .12], [-.32, .42, 0], [0, .52, .02], [.32, .42, 0], [.4, .18, .12], [-.18, .39, .28], [.18, .39, .28], [-.25, .35, -.33], [.25, .35, -.33]].forEach(p => { const m = cyl(.1, .1, .27, '#ff9aa8', p[0] + .13, p[1], p[2], 12); m.rotation.z = 1.57; g.add(m, ball(.15, hc, p[0], p[1], p[2], .95, .8, .95)); }); }
     if (n === 3) { g.add(cap(.12, -.1)); [[-.28, .36, .16, .4], [0, .46, .18, 0], [.28, .36, .16, -.4], [-.2, .42, -.14, .3], [.2, .42, -.14, -.3]].forEach(p => g.add(rot(cone(.18, .4, hc, p[0], p[1] - .1, p[2]), 0, 0, p[3]))); g.add(rope('phones', [[-.52, 0, 0], [-.4, .5, -.02], [0, .68, -.03], [.4, .5, -.02], [.52, 0, 0]], .05, '#ffc21a'), ball(.17, '#ffc21a', -.52, -.02, 0, 1, .6), ball(.17, '#ffc21a', .52, -.02, 0, 1, .6)); }
@@ -146,17 +146,19 @@ const View = (() => {
     if (k === 9) return G(ball(.4, '#3b3440', 0, 0, 0, .85, 1.02, 1.02), cyl(.6, .6, .05, '#3b3440', 0, -.05, 0, 28), cyl(.41, .43, .1, '#c9402f', 0, 0, 0, 24));
     return new T.Group();
   }
+  // Super-deformed build: the head is about two thirds of the height, on a short round body.
+  const SHY = .64;                                             // shoulder height
   function worker(look, color, wear = 0) {
     const n = look % 6, c = COLORS[color % 6], S = SKIN(LOOKS[n][1]), g = new T.Group(), inn = new T.Group(), body = new T.Group(), hd = new T.Group();
-    const foot = () => bake(G(ball(.17, '#fffaf0', 0, 0, .05, .7, .85, 1.25), cyl(.1, .11, .3, '#5d6f8c', 0, .04, 0, 12))), f1 = foot(), f2 = foot(), arm = () => cyl(.09, .1, 1, c, 0, 0, 0, 10), a1 = arm(), a2 = arm(), h1 = ball(.115, S, 0, 0, 0), h2 = ball(.115, S, 0, 0, 0);
-const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, .5), ball(.034, glow('#ffffff'), d * .185 + .03, .1, .445, 1, 1, .5), ball(.018, glow('#ffffff'), d * .185 - .028, .01, .447, 1, 1, .5)]).flat()); hd.position.y = 1.36; hd.scale.setScalar(1.14); hd.position.y = 1.4; hd.add(bake(head(n)), eyes); const top = wear ? bake(hat(wear)) : null; if (top) { top.position.set(0, [.7, .6, .62, .56, .5, .58][n], [.08, -.02, 0, 0, 0, -.02][n]); if (wear === 9) { top.position.y -= .1; top.position.z -= .1; top.rotation.x = -.28; top.scale.setScalar(.84); } if (wear === 3 || wear === 4 || wear === 2 || wear === 7) top.position.y -= .06; hd.add(top); }
-    const band = n === 3 || n === 1 ? '#fff4dc' : '#f7dca6'; body.add(bake(G(ball(.36, c, 0, .66, 0, 1.05, 1, .85), box(.46, .5, .12, band, 0, .42, .27, .06), heart(1.5, '#ff6f91', 0, .68, .345))), hd, a1, a2, h1, h2);
+    const foot = () => bake(G(ball(.17, '#fffaf0', 0, 0, .05, .7, .9, 1.2), cyl(.11, .12, .2, '#5d6f8c', 0, .04, 0, 12))), f1 = foot(), f2 = foot(), arm = () => cyl(.09, .1, 1, c, 0, 0, 0, 10), a1 = arm(), a2 = arm(), h1 = ball(.13, S, 0, 0, 0), h2 = ball(.13, S, 0, 0, 0);
+const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, .5), ball(.034, glow('#ffffff'), d * .185 + .03, .1, .445, 1, 1, .5), ball(.018, glow('#ffffff'), d * .185 - .028, .01, .447, 1, 1, .5)]).flat()); eyes.scale.set(1.1, 1.18, 1); eyes.position.y = -.03; hd.scale.set(1.38, 1.33, 1.34); hd.position.y = 1.19; hd.add(bake(head(n)), eyes); const top = wear ? bake(hat(wear)) : null; if (top) { top.position.set(0, [.7, .6, .62, .56, .5, .58][n], [.08, -.02, 0, 0, 0, -.02][n]); if (wear === 9) { top.position.y -= .1; top.position.z -= .1; top.rotation.x = -.28; top.scale.setScalar(.84); } if (wear === 5) top.scale.setScalar(.84); if (wear === 3 || wear === 4 || wear === 2 || wear === 7) top.position.y -= .06; hd.add(top); }
+    const band = n === 3 || n === 1 ? '#fff4dc' : '#f7dca6'; body.add(bake(G(ball(.36, c, 0, .49, 0, .86, 1.04, .88), box(.44, .36, .12, band, 0, .28, .27, .06), heart(1.4, '#ff6f91', 0, .46, .345))), hd, a1, a2, h1, h2);
     inn.add(f1, f2, body); inn.scale.setScalar(.62); g.add(inn); g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
-    g.userData = { inn, top, f1, f2, body, hd, h1, h2, a1, a2, ph: 0, blink: Math.random() * 4, eyes }; reach(g.userData, -.5, .37, .14, .5, .37, .14); f1.position.set(-.17, .11, 0); f2.position.set(.17, .11, 0); return g;
+    g.userData = { inn, top, f1, f2, body, hd, h1, h2, a1, a2, ph: 0, blink: Math.random() * 4, eyes }; reach(g.userData, -.54, .36, .16, .54, .36, .16); f1.position.set(-.17, .11, 0); f2.position.set(.17, .11, 0); return g;
   }
   // Place both hands and stretch the arms to them.
   const sh = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
-  function reach(u, x1, y1, z1, x2, y2, z2) { [[u.a1, u.h1, -.27, x1, y1, z1], [u.a2, u.h2, .27, x2, y2, z2]].forEach(([a, h, s, x, y, z]) => { h.position.set(x, y, z); sh.set(x - s, y - .84, z); a.position.set(s, .84, 0); a.scale.set(1, sh.length(), 1); a.quaternion.setFromUnitVectors(UP, sh.normalize()); }); }
+  function reach(u, x1, y1, z1, x2, y2, z2) { [[u.a1, u.h1, -.27, x1, y1, z1], [u.a2, u.h2, .27, x2, y2, z2]].forEach(([a, h, s, x, y, z]) => { h.position.set(x, y, z); sh.set(x - s, y - SHY, z); a.position.set(s, SHY, 0); a.scale.set(1, sh.length(), 1); a.quaternion.setFromUnitVectors(UP, sh.normalize()); }); }
 
   // Delivery scooter, facing +z, in the same units as the worker so the rider can sit on it.
   // Wheels spin, the front end steers, and `load` marks where the parcel rides.
@@ -486,11 +488,11 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
     const v0 = e.v; e.v += (Math.min(9, ds / D) - e.v) * k(12); const acc = (e.v - v0) / D, yaw = dr / D, go = Math.min(1, e.v / 5);
     e.lean += (Math.max(-.5, Math.min(.5, -yaw * .075 * (.35 + go))) - e.lean) * k(9); e.steer += (Math.max(-.55, Math.min(.55, yaw * .11)) - e.steer) * k(12); e.pitch += (Math.max(-.2, Math.min(.16, -acc * .008)) - e.pitch) * k(9); e.stop += ((e.v < .5 ? 1 : 0) - e.stop) * k(10); e.hop = Math.max(0, e.hop - dt * 3.6);
     e.moto.w1.rotation.x += ds * 3.8; e.moto.w2.rotation.x += ds * 3.8; e.moto.front.rotation.y = e.steer;
-    const hum = Math.sin(now * 46) * .006 * (1 - go) + Math.sin(now * 19) * .014 * go, sit = .2 + Math.sin(e.hop * Math.PI) * .45;
+    const hum = Math.sin(now * 46) * .006 * (1 - go) + Math.sin(now * 19) * .014 * go, sit = .4 + Math.sin(e.hop * Math.PI) * .45;
     inn.rotation.set(e.pitch, 0, e.lean + e.stop * .07); inn.position.y = hum;
     u.body.position.set(0, sit + hum * 1.5, -.16); u.body.rotation.set(.1 + go * .13 + e.pitch * .6, 0, -e.lean * .35); u.hd.rotation.set(-.24 - go * .06, e.steer * .5, -e.lean * .5 - e.stop * .05);
     // feet on the pegs; the left one goes to the ground at a stop
-    [[u.f1, -1, 0], [u.f2, 1, e.stop]].forEach(([f, d, s], i) => { const x = d * (.27 + s * .16), y = .36 - s * .25, z = .24 - s * .1; f.position.set(x, y, z); f.rotation.set(-.12 * (1 - s), d * .12, 0); const l = e.legs[i], hx = d * .17, hy = .5 + sit - .06, hz = -.12; hv.set(x - hx, y + .24 - hy, z - hz); l.position.set(hx, hy, hz); l.scale.set(1, hv.length(), 1); l.quaternion.setFromUnitVectors(UP, hv.normalize()); });
+    [[u.f1, -1, 0], [u.f2, 1, e.stop]].forEach(([f, d, s], i) => { const x = d * (.27 + s * .16), y = .36 - s * .25, z = .24 - s * .1; f.position.set(x, y, z); f.rotation.set(-.12 * (1 - s), d * .12, 0); const l = e.legs[i], hx = d * .17, hy = .24 + sit, hz = -.12; hv.set(x - hx, y + .24 - hy, z - hz); l.position.set(hx, hy, hz); l.scale.set(1, hv.length(), 1); l.quaternion.setFromUnitVectors(UP, hv.normalize()); });
     // hands stay on the grips through steering and leaning
     u.body.updateMatrix(); mi.copy(u.body.matrix).invert(); const grip = d => { const c = Math.cos(e.steer), s = Math.sin(e.steer), x = d * .38, z = -.27; hv.set(x * c + z * s, 1.12, .62 - x * s + z * c).applyMatrix4(mi); return [hv.x, hv.y, hv.z]; }; reach(u, ...grip(-1), ...grip(1)); u.eyes.visible = u.blink > .1;
     if (Math.random() < dt * (2 + go * 6)) { const b = -.85, sx = .22; burst(p.x + Math.sin(e.r) * b + Math.cos(e.r) * sx, .28, p.y + Math.cos(e.r) * b - Math.sin(e.r) * sx, ['#d6d1c8', '#c4beb4'], 1, .3); }
@@ -530,9 +532,9 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
         const w = p.moving ? 1 : 0, s = Math.sin(u.ph), wk = p.working ? Math.sin(now * 24) * .12 : 0;
         u.f1.position.set(-.17, .11 + Math.max(0, s) * .15 * w, s * .22 * w); u.f2.position.set(.17, .11 + Math.max(0, -s) * .15 * w, -s * .22 * w); u.f1.rotation.x = -s * .35 * w; u.f2.rotation.x = s * .35 * w;
         u.body.position.y = w ? Math.abs(s) * .08 : s * .012; u.body.rotation.set(w * .12, 0, w ? s * .06 : Math.sin(now * 2 + i) * .02); u.hd.rotation.x = -.3; u.hd.rotation.z = Math.sin(now * 2.4 + i) * .06 + Math.sin(now * 97 + i) * .008;
-        if (p.h || p.working) reach(u, -.27, .6 + wk, .5, .27, .6 - wk, .5); else reach(u, -.5, .4, .1 - s * .25 * w, .5, .4, .1 + s * .25 * w); u.eyes.visible = u.blink > .1;
+        if (p.h || p.working) reach(u, -.27, .5 + wk, .62, .27, .5 - wk, .62); else reach(u, -.54, .36, .14 - s * .25 * w, .54, .36, .14 + s * .25 * w); u.eyes.visible = u.blink > .1;
       }
-      if (p.h && !(p.z > 0)) if (ride) { g.updateMatrixWorld(true); e.moto.load.getWorldPosition(lp); put('h' + i, p.h, lp.x, lp.y - Sim.height(L, lp.x, lp.z), lp.z, .92, e.r); } else put('h' + i, p.h, p.x + Math.sin(e.r) * .56, .5 + u.body.position.y * .9, p.y + Math.cos(e.r) * .56, 1.05, e.r);
+      if (p.h && !(p.z > 0)) if (ride) { g.updateMatrixWorld(true); e.moto.load.getWorldPosition(lp); put('h' + i, p.h, lp.x, lp.y - Sim.height(L, lp.x, lp.z), lp.z, .92, e.r); } else put('h' + i, p.h, p.x + Math.sin(e.r) * .7, .42 + u.body.position.y * .9, p.y + Math.cos(e.r) * .7, 1.05, e.r);
       if (p.aura && Math.random() < dt * 14) burst(p.x, .15, p.y, p.aura, 1, .9);
       if (base.dark) { if (!lamps[i]) { lamps[i] = new T.PointLight('#ffc877', 11, 5.2, 1.5); scene.add(lamps[i]); } lamps[i].position.set(p.x, 1.9 + base0, p.y + .2); }
     });
