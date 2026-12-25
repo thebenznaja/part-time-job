@@ -20,7 +20,10 @@ const Bot = (() => {
       if (g.s < 0) { const i = m.f.findIndex(f => Math.hypot(f[1] - g.x, f[2] - g.y) < .4); if (i >= 0) m.h.push(m.f.splice(i, 1)[0][3]); continue; }
       const s = L.st[g.s], q = m.s.find(q => q[0] === g.s);
       if (s.k === 'src') m.h.push(s.a); else if (s.k === 'bay') m.o = m.o.filter(o => o[0] !== g.o);
-      else if (q && q[3] && ['pot', 'rack', 'ret'].includes(s.k)) { const a = q[3].split(','); m.h.push(a.pop()); q[3] = a.join(); if (!a.length) q[1] = q[2] = 0; }
+      else if (q && q[3] && g.act === 'g' && ['pot', 'rack', 'ret', 'nest', 'cow', 'bed', 'pond'].includes(s.k)) { const a = q[3].split(','); m.h.push(a.pop()); q[3] = a.join(); if (!a.length) q[1] = q[2] = 0; }
+      else if (s.k === 'bed') { if (q) q[1] = 9; else m.s.push([g.s, 9, 0, '']); }                    // being dug
+      else if (s.k === 'pond') { m.h.push('vf'); if (q) q[3] = 'x'; else m.s.push([g.s, 0, 0, 'x']); }
+      else if (s.k === 'well') m.s.forEach(b => { if (L.st[b[0]].k === 'bed' && b[1] === 2) b[1] = 3; });
       else if (q && S0.AUTO[s.k]) { if (g.act === 'g' && q[3]) { m.h.push(...q[3].split(',')); q[3] = ''; } q[1] = 1; }
       else if (q && q[3]) { m.h.push(...q[3].split(',')); q[3] = ''; q[1] = 0; }
     }
@@ -41,8 +44,8 @@ const Bot = (() => {
   // One skill or item press when it would really help.
   function powers(L, st, slot, h, lk, far, foes) {
     const p = st.p[slot], o = st.o, late = o.some(a => a[2] < a[3] * .4), team = st.b; let k = 0, u = 0; if (!p || !o.length) return [0, 0];
-    const last = h && ('ZnwzES'.includes(h[0]) || h[0] === 'F' && o.some(a => a[1] === h) || L.job.id === 'fix' && /^(t1|e1|p)/.test(h));
-    if (p[0] <= 0) k = [st.s.some(q => { const s = L.st[q[0]].k; return S0.AUTO[s] && q[1] === 1 && q[2] < .5 || s === 'plot' && q[1] === 2 && q[2] < .5; }), far > 5, late, st.s.some(q => q[3] && S0.process(L.job, L.st[q[0]], q[3].split(',')[0])), h && (/^l[abc][012]$/.test(h) || h[0] === 's' || h[0] === 'm' && h[2] < '3' || ['t0', 'e0', 'd0', 'o0', 'U0'].includes(h) || /^(y[abc]|C.\d|N.0|U.[1-3])/.test(h) && o.some(a => a[1].slice(1) === h.slice(1) || h[0] === 'N') || L.job.id === 'ware' && h[0] === 'J' && o.some(a => a[1].slice(1, -1) === h.slice(1))), last && !p[4]][lk] ? 1 : 0;
+    const last = h && ('ZnwzESL'.includes(h[0]) || h[0] === 'F' && o.some(a => a[1] === h) || L.job.id === 'fix' && /^(t1|e1|p)/.test(h));
+    if (p[0] <= 0) k = [st.s.some(q => { const s = L.st[q[0]].k; return S0.AUTO[s] && q[1] === 1 && q[2] < .5 || (s === 'plot' && q[1] === 2 || s === 'bed' && q[1] === 3) && q[2] < .5; }), far > 5, late, st.s.some(q => q[3] && S0.process(L.job, L.st[q[0]], q[3].split(',')[0])), h && (/^l[abc][012]$/.test(h) || h[0] === 's' || h[0] === 'j' || h[0] === 'm' && h[2] < '3' || ['t0', 'e0', 'd0', 'o0', 'U0'].includes(h) || /^(y[abc]|H.|C.\d|N.0|U.[1-3])/.test(h) && o.some(a => a[1].slice(1) === h.slice(1) || h[0] === 'N') || L.job.id === 'ware' && h[0] === 'J' && o.some(a => a[1].slice(1, -1) === h.slice(1))), last && !p[4]][lk] ? 1 : 0;
     if (p[2] >= 0) u = [true, far > 4, late, last, late, foes.some(f => f.d < 5), foes.some(f => f.d < 2.8), !h && foes.some(f => st.h[f.n]), foes.length][p[2]] ? 1 : 0; return [k, u];
   }
 

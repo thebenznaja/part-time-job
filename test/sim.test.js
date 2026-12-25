@@ -31,6 +31,15 @@ S.JOBS.forEach((job, j) => job.maps.forEach((map, m) => {
     want(G, 'Eb1'); tap(k('src', 'o0')); tap(k('pot')); run(6.1); assert.equal(G.S.find(k('pot')).i.length, 3, 'one pot, three scoops');
     tap(k('src', 'C')); tap(k('pot')); assert.equal(held(), 'C', 'tea first'); tap(k('tea', 'b')); tap(k('pot')); assert.equal(held(), 'Cb1'); assert.equal(G.S.find(k('pot')).i.length, 2);
     tap(k('work')); hold(k('work'), 1.3); tap(k('work')); assert.equal(held(), 'Eb1'); tap(k('out')); tap(k('src', 'C')); tap(k('tea', 'a')); tap(k('src', 'o2')); assert.equal(held(), 'Ca2'); tap(k('bin'));
+  } else if (job.id === 'farm') {
+    G.crT = G.vT = 1e9; const [b1, b2] = G.S.filter(k('bed')); want(G, 'La'); tap(k('src', 'ja')); tap(b1); assert.equal(held(), 'ja', 'grass has to be dug first'); tap(k('src', 'ja')); assert(!held());
+    hold(b1, .9); hold(b2, .9); assert.deepEqual([b1.ph, b2.ph], [1, 1]); hold(k('well'), 1.6); assert.equal(b1.ph, 1, 'nothing planted, nothing watered');
+    tap(k('src', 'ja')); tap(b1); tap(k('src', 'jb')); tap(b2); run(3); assert.equal(b1.ph, 2, 'waits for water'); hold(k('well'), 1.6); assert.deepEqual([b1.ph, b2.ph], [3, 3], 'one pump waters every planted bed'); run(9.1);
+    tap(k('src', 'H')); tap(b1); tap(b1); assert.equal(held(), 'Ha', 'a crate takes one of each'); assert.equal(b1.i.length, 1);
+    tap(k('work')); hold(k('work'), 1.4); tap(k('work')); assert.equal(held(), 'La'); tap(k('out')); tap(b2); assert.equal(held(), 'vb', 'bare hands work too'); tap(k('table')); run(28); assert.equal(b2.ph, 5, 'rots when forgotten'); hold(b2, .9); assert.equal(b2.ph, 1, 'dug under');
+    for (const [kind, c, s] of [['nest', 've', 7], ['cow', 'vm', 8]]) if (G.S.some(k(kind))) { tap(k('src', 'h0')); tap(k(kind)); assert(!held()); run(s + .1); tap(k(kind)); assert.equal(held(), c); tap(k('bin')); assert.equal(G.S.find(k(kind)).i.length, 1); }
+    if (G.S.some(k('pond'))) { hold(k('pond'), 2.3); tap(k('src', 'H')); tap(k('pond')); assert.equal(held(), 'Hf'); tap(k('bin')); }
+    assert(G.L.menu.length > 10 && G.L.menu.every(d => S.DISH[d])); b1.ph = 2; b1.i = ['a']; G.v = { k: 1, r: 5 }; run(.1); assert.equal(b1.ph, 3, 'rain waters the beds'); G.v = null;
   } else if (job.id === 'noodle') {
     want(G, 'Sc2'); const rack = G.S.find(k('rack')), n0 = rack.i.length; tap(k('src', 'Nc0')); tap(k('pot')); run(6.1); tap(k('rack')); assert.equal(held(), 'U1'); tap(k('pot')); assert.equal(held(), 'Uc0');
     tap(k('src', 'G2')); tap(k('work')); hold(k('work'), 1.3); tap(k('work')); assert.equal(held(), 'Sc2'); tap(k('out')); assert.equal(rack.i.length, n0 - 1); run(6.3); tap(k('ret')); assert.equal(held(), 'U0', 'the bowl comes back dirty');
