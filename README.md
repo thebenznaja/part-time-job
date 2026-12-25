@@ -10,6 +10,11 @@
 
 โฮสต์ที่ใดก็ได้ที่รัน Node 18+ และรองรับ WebSocket
 
+## GitHub Pages
+
+ทุกครั้งที่ push เข้า `main` ไฟล์ `.github/workflows/pages.yml` จะนำ `public/` ขึ้น Pages (ตั้ง Settings > Pages > Source เป็น GitHub Actions ก่อนหนึ่งครั้ง)
+บน Pages เล่นคนเดียว เล่นกับบอต และ 2 คนเครื่องเดียวได้ แต่ห้องออนไลน์ต้องใช้ `server.js`
+
 ## โครงสร้าง
 
 - `public/js/sim.js` อาชีพ แมพ โหมด และกติกาทั้งหมด (เพิ่มแมพที่ `JOBS`)
