@@ -183,6 +183,8 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
     return G(smile, box(1.1, .5, .8, c, -.2, .25, 0, .12), box(1.25, .07, .95, '#ffc913', -.12, 1.08, 0, .05), [[-.65, .36], [-.65, -.36], [.4, .3], [.4, -.3]].map(a => cyl(.025, .025, .5, '#6b7681', a[0], .62, a[1], 6)), box(.5, .36, .5, c, .55, .24, 0, .14), box(.4, .24, .66, '#7a4a2a', -.35, .7, 0, .06), ball(.08, glow('#fff3b0'), .83, .44, 0), w(-.45, .4, .22), w(-.45, -.4, .22), w(.62, 0, .22));
   }
   // Skill badges (k), items (i) and gear (u); B is the gift box on the floor.
+  // Banana skin; on the floor it sits on a dot in its team's colour.
+  const peel = team => G([0, 1, 2, 3].map(i => { const a = i * 1.571 + .4; return rot(ball(.09, '#ffd84d', Math.sin(a) * .2, .06, Math.cos(a) * .2, .8, .5, 2.1), 0, a); }), rot(cyl(.05, .1, .26, '#ffd84d', 0, .06, 0, 8), 0, 0, .12), ball(.045, '#6b4a2e', -.03, .33, 0), team === undefined ? null : cyl(.42, .42, .02, ['#e8443a', '#2f7de0'][team], 0, 0, 0, 20));
   function badge(c) {
     const t = c[0], n = +c[1], Y = '#ffd84d';
     if (t === 'B') return G(box(.52, .4, .52, '#ff8fb8', 0, 0, 0, .1), box(.6, .14, .6, '#ffb3cf', 0, .36, 0, .06), box(.13, .52, .62, Y, 0, 0, 0, .04), box(.62, .52, .13, Y, 0, 0, 0, .04), ball(.11, Y, -.12, .57, 0, .7, 1.2), ball(.11, Y, .12, .57, 0, .7, 1.2), face(0, .2, .32, .9));
@@ -191,7 +193,11 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
       () => G(cyl(.2, .15, .42, '#e8b080', 0, 0, 0), cyl(.21, .2, .12, '#fff6e6', 0, .4, 0), cyl(.22, .22, .04, '#ff8fb8', 0, .52, 0), rot(cyl(.025, .025, .4, '#ff6f9c', .05, .5, 0, 8), 0, 0, -.2), [[-.08, .06], [.03, .04], [.1, .09], [-.02, .12]].map(a => ball(.035, DARK, a[0], a[1], .155)), face(0, .27, .185, .7)),
       () => G(cyl(.24, .24, .07, '#b58cf0', 0, 0, 0), cyl(.24, .24, .07, '#b58cf0', 0, .57, 0), cone(.19, .28, '#dff4ff', 0, .05, 0), rot(cone(.19, .28, '#8fdcff', 0, .6, 0), Math.PI), ball(.05, '#8fdcff', 0, .32, 0)),
       () => G(rot(cyl(.23, .23, .09, '#ffb52e', -.1, .3, -.1), 1.57), rot(cyl(.23, .23, .09, Y, .1, .24, .04), 1.57), heart(1.6, '#ffffff', .1, .24, .14)),
-      () => G(rot(G(box(.62, .34, .07, '#6fd6c2', 0, .1, 0, .05), box(.1, .34, .08, '#ffffff', .14, .1, 0, .02), heart(1.6, '#ff6f91', -.12, .28, .05)), 0, 0, .2))][n]();
+      () => G(rot(G(box(.62, .34, .07, '#6fd6c2', 0, .1, 0, .05), box(.1, .34, .08, '#ffffff', .14, .1, 0, .02), heart(1.6, '#ff6f91', -.12, .28, .05)), 0, 0, .2)),
+      () => peel(),
+      () => G([0, 1, 2, 3].map(i => rot(ring(.1, .03, '#9aa5b1', 0, .06 + i * .08, 0), Math.PI / 2)), ball(.24, '#e8443a', 0, .58, 0, 1, .95), ball(.1, '#e8443a', .23, .54, .06, 1, 1.2), box(.3, .1, .3, '#ffffff', 0, .33, 0, .04), face(0, .6, .22, .9)),
+      () => G(rot(ring(.2, .085, '#e8443a', 0, .3, 0), 0), box(.42, .26, .26, '#e8443a', 0, .02, 0, .04), box(.13, .12, .28, '#f4f1ec', -.17, 0, 0, .02), box(.13, .12, .28, '#f4f1ec', .17, 0, 0, .02), box(.14, .32, .3, '#fff4dc', 0, -.02, 0, .02)),
+      () => G(cyl(.2, .22, .36, '#f7f1e2', 0, 0, 0), cone(.2, .2, '#ff9a3d', 0, .36, 0), ball(.05, '#ff9a3d', 0, .56, 0), ball(.13, '#c9f08a', .2, .03, .16, 1.3, .5), ball(.08, '#c9f08a', -.2, .02, .18, 1.2, .5), face(0, .2, .2, .8))][n]();
     if (t === 'k') return [
       () => G(rot(ring(.19, .08, '#8f9bff', 0, .3, 0), 0), [0, 1, 2, 3, 4, 5].map(i => ball(.075, '#8f9bff', Math.cos(i * 1.047) * .28, .3 + Math.sin(i * 1.047) * .28, 0)), ball(.09, Y, 0, .3, 0)),
       () => G(box(.5, .12, .22, '#ffffff', .03, 0, 0, .05), box(.24, .28, .22, '#ff6f61', -.1, .1, 0, .08), box(.3, .16, .22, '#ff6f61', .1, .1, 0, .08), [0, 1, 2].map(i => ball(.075 - i * .015, '#ffb52e', -.32 - i * .1, .12 + i * .09, 0))),
@@ -207,6 +213,7 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
       () => G(box(.5, .42, .26, '#6fcdbf', 0, 0, 0, .12), box(.4, .2, .1, '#a6e8dc', 0, .04, .13, .06), rot(ring(.13, .03, '#ffffff', 0, .44, 0), 0), face(0, .33, .14, .8))][n]();
   }
   function prop(c) {
+    if (c.slice(0, 4) === 'peel') return peel(+c[4]);
     if ('ikuB'.includes(c[0])) return badge(c);
     if (c[0] === 'V') return vehicle(+c.slice(2), c[1] === '-' ? null : PAINT[c[1]]);
     if (c.slice(0, 3) === 'car' && c.length === 4) return vehicle(0, ['#6f94b8', '#d9a05a'][+c[3]]);
@@ -294,10 +301,10 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .035; sun.shadow.radius = 5;
     const c = sun.shadow.camera; c.left = -17; c.right = 17; c.bottom = -12; c.top = 12; c.far = 50; scene.add(hemi, sun, sun.target);
   }
-  function load(j, m, sg) {
+  function load(j, m, sg, vs) {
     if (world) { scene.remove(world); world.traverse(o => { if (o.isMesh && o.userData.own) o.geometry.dispose(); }); }
     live.forEach(o => scene.remove(o.g)); live.clear(); people.forEach(p => p && scene.remove(p.g)); people = []; fx.forEach(f => scene.remove(f.o)); fx = []; anim = []; lamps.forEach(l => scene.remove(l)); lamps = [];
-    zone = null; follow = null; L = Sim.level(j, m, sg); const job = L.job.id, P = PAL[job], sc = L.src.scene, root = new T.Group(), w = world = new T.Group();
+    zone = null; follow = null; L = Sim.level(j, m, sg, vs); const job = L.job.id, P = PAL[job], sc = L.src.scene, root = new T.Group(), w = world = new T.Group();
     const bg = SKY[sc] || P.bg; scene.background = new T.Color(clay(bg)); scene.fog = new T.Fog(clay(bg), 34, 70);
     const dark = !!L.src.dark; hemi.intensity = dark ? .55 : 1.75; sun.intensity = dark ? .3 : 1.75; rim.intensity = .5; tick = -1; base = { h: hemi.intensity, dark };
     const colors = sc === 'park' ? ['#a9cf86', '#9fc77c'] : sc === 'river' ? ['#c99a6b', '#bd8c5c'] : sc === 'sea' ? ['#e3c194', '#d8b382'] : sc === 'port' ? ['#c2c6c8', '#b5babd'] : P.f;
@@ -515,6 +522,7 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
     });
     st.f.forEach(f => f[3][0] === 'm' && f[4] < 0 ? put('f' + f[0], f[3], f[1], .03 + Math.abs(Math.sin(now * 9 + f[0])) * .07, f[2], 1.05, f[5] || 0) : put('f' + f[0], f[3], f[1], f[4] >= 0 ? .75 + Math.sin(Math.min(1, f[4] / 6.5) * Math.PI) * .8 : .03, f[2], 1, f[4] >= 0 ? now * 9 : f[0]));
     (st.i || []).forEach(g => { put('gift' + g[0], 'B0', g[1], .06 + Math.abs(Math.sin(now * 3 + g[0])) * .14, g[2], 1.05, Math.sin(now * 2 + g[0]) * .4); if (Math.random() < dt * 3) burst(g[1], .6, g[2], ['#ffd84d', '#ffffff'], 1, 1); });
+    (st.tr || []).forEach(b => put('peel' + b[0], 'peel' + (b[3] ? 1 : 0), b[1], .02, b[2], 1.15, b[0]));
     if (st.c) { const s = L.st[st.c[0]], k = Math.min(1, st.c[1] / .8); put('crow', 'crow', s.x + .5 - (1 - k) * 6, .5 + (1 - k) * 4 + Math.abs(Math.sin(now * 9)) * .06, s.y + .95, 1.35, Math.PI * .9 + Math.sin(now * 5) * .2); }
     for (let i = who.length; i < people.length; i++) if (people[i]) { scene.remove(people[i].g); people[i] = null; }
     who.forEach((p, i) => {
@@ -524,6 +532,7 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
       const g = e.g, u = g.userData, tr = Math.atan2(p.dx, p.dy); let d = tr - e.r; d = Math.atan2(Math.sin(d), Math.cos(d));
       const base0 = Sim.height(L, p.x, p.y), ride = Sim.riding(L, p), dr = d * Math.min(1, dt * (ride ? 9 : 16)); e.r += dr; g.position.set(p.x, base0, p.y); g.rotation.set(0, e.r, 0); g.scale.setScalar(p.big ? 1.95 : 1.52); g.visible = true;
       if (p.z > 0) { const k = 1.5 - p.z; g.position.y = L.src.cars ? base0 + Math.sin(k * 6.3) * 1.6 : -k * 5; g.rotation.z = k * 4; g.visible = k < .5; }
+      if (p.fly > 0 && !(p.z > 0)) { const k = 1 - p.fly / Sim.STUN; g.position.y += Math.sin(k * Math.PI) * .75; g.rotation.z = Math.sin(k * Math.PI) * .9; g.rotation.y += k * 6.283; }
       saddle(e, u, ride, p, dr, dt, now);
       u.ph += dt * (p.moving ? 15 : 3); u.blink -= dt; if (u.blink < 0) u.blink = 2 + Math.random() * 3;
       if (!ride && (fresh || e.r0)) { e.r0 = 0;
