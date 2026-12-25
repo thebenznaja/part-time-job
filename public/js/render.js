@@ -119,11 +119,25 @@ const View = (() => {
 const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, .5), ball(.034, glow('#ffffff'), d * .185 + .03, .1, .445, 1, 1, .5), ball(.018, glow('#ffffff'), d * .185 - .028, .01, .447, 1, 1, .5)]).flat()); hd.position.y = 1.36; hd.scale.setScalar(1.14); hd.position.y = 1.4; hd.add(bake(head(n)), eyes);
     const band = n === 3 || n === 1 ? '#fff4dc' : '#f7dca6'; body.add(bake(G(ball(.36, c, 0, .66, 0, 1.05, 1, .85), box(.46, .5, .12, band, 0, .42, .27, .06), heart(1.5, '#ff6f91', 0, .68, .345))), hd, a1, a2, h1, h2);
     inn.add(f1, f2, body); inn.scale.setScalar(.62); g.add(inn); g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
-    g.userData = { f1, f2, body, hd, h1, h2, a1, a2, ph: 0, blink: Math.random() * 4, eyes }; reach(g.userData, -.5, .37, .14, .5, .37, .14); f1.position.set(-.17, .11, 0); f2.position.set(.17, .11, 0); return g;
+    g.userData = { inn, f1, f2, body, hd, h1, h2, a1, a2, ph: 0, blink: Math.random() * 4, eyes }; reach(g.userData, -.5, .37, .14, .5, .37, .14); f1.position.set(-.17, .11, 0); f2.position.set(.17, .11, 0); return g;
   }
   // Place both hands and stretch the arms to them.
   const sh = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
   function reach(u, x1, y1, z1, x2, y2, z2) { [[u.a1, u.h1, -.27, x1, y1, z1], [u.a2, u.h2, .27, x2, y2, z2]].forEach(([a, h, s, x, y, z]) => { h.position.set(x, y, z); sh.set(x - s, y - .84, z); a.position.set(s, .84, 0); a.scale.set(1, sh.length(), 1); a.quaternion.setFromUnitVectors(UP, sh.normalize()); }); }
+
+  // Delivery scooter, facing +z, in the same units as the worker so the rider can sit on it.
+  // Wheels spin, the front end steers, and `load` marks where the parcel rides.
+  function moto(c) {
+    const dk = '#33363b', st = '#aab2ba', g = new T.Group(), front = new T.Group(), load = new T.Object3D();
+    const strut = (r, col, a, b) => { const d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = cyl(r, r, 1, col, ...a, 8); m.scale.set(1, d.length(), 1); m.quaternion.setFromUnitVectors(UP, d.normalize()); return m; };
+    const wheel = z => { const w = new T.Group(); w.add(bake(G(rot(ring(.21, .075, dk, 0, 0, 0), 0, Math.PI / 2), [0, 1, 2].map(i => rot(at(box(.05, .36, .05, st, 0, -.18, 0, .02), 0, 0, 0), i * Math.PI / 3)), rot(at(cyl(.07, .07, .16, st, 0, -.08, 0, 10), 0, 0, 0), 0, 0, Math.PI / 2)))); w.position.set(0, .285, z); return w; };
+    const w1 = wheel(0), w2 = wheel(-.6);
+    front.position.set(0, 0, .62); front.add(w1, bake(G([-.12, .12].map(x => strut(.03, st, [x, .285, 0], [x, .9, -.2])), rot(box(.2, .07, .5, c, 0, .53, .02, .03), .12), box(.34, .28, .2, c, 0, .84, -.14, .08), ball(.105, glow('#fff3b0'), 0, .97, -.02, 1, 1, .5), strut(.028, dk, [-.42, 1.08, -.26], [.42, 1.08, -.26]), [-1, 1].map(d => [strut(.045, dk, [d * .3, 1.08, -.26], [d * .46, 1.08, -.27]), strut(.014, st, [d * .32, 1.1, -.24], [d * .4, 1.32, -.22]), ball(.07, st, d * .42, 1.35, -.22, 1, 1, .45), ball(.04, glow('#ffb35c'), d * .22, .9, -.06)]))));
+    g.add(front, w2, bake(G(rot(box(.46, .56, .08, c, 0, .32, .36, .04), -.3), box(.36, .1, .56, dk, 0, .25, .06, .04), box(.34, .34, .62, c, 0, .28, -.34, .12), box(.3, .13, .66, dk, 0, .6, -.22, .06), rot(box(.2, .06, .42, c, 0, .54, -.68, .03), -.12), box(.16, .08, .05, glow('#ff5b4d'), 0, .5, -.87, .02), rot(at(cyl(.055, .07, .5, st, 0, 0, 0, 10), .23, .26, -.4), -1.45), [-1, 1].map(d => box(.18, .04, .12, dk, d * .24, .27, .2, .02)),
+      box(.5, .05, .46, dk, 0, .7, -.7, .02), box(.6, .36, .5, '#fff4dc', 0, .74, -.72, .05), box(.63, .1, .53, c, 0, 1.03, -.72, .03), heart(1.5, '#ff6f91', 0, .92, -.985))));
+    load.position.set(0, 1.12, -.72); g.add(load); return { g, front, w1, w2, load };
+  }
+  const helmet = c => { const h = mesh(geo('helm', () => press(new T.SphereGeometry(.57, 24, 12, 0, 6.2832, 0, 1.7), .008)), c, 0, .06, -.05); return bake(G(h, at(rot(mesh(geo('band', () => new T.TorusGeometry(.565, .045, 6, 28, 2.5)), '#fff4dc', 0, 0, 0), 0, Math.PI / 2, .3), 0, .06, -.05), rot(box(.6, .05, .2, c, 0, .3, .5, .025), .12))); };
 
   // --- vehicles, birds and other moving props -------------------------------
   function vehicle(id, col) {
@@ -160,7 +174,6 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
   function prop(c) {
     if ('ikuB'.includes(c[0])) return badge(c);
     if (c[0] === 'V') return vehicle(+c.slice(2), c[1] === '-' ? null : PAINT[c[1]]);
-    if (c.slice(0, 4) === 'bike') return rot(at(bike(COLORS[+c[4]], 0, 0), 0, .62, 0), 0, -Math.PI / 2);
     if (c.slice(0, 3) === 'car' && c.length === 4) return vehicle(0, ['#6f94b8', '#d9a05a'][+c[3]]);
     if (c.slice(0, 5) === 'arrow') { const q = glow(COLORS[+c[5]]); const shape = (k, d) => { const h = new T.Shape(); [[0, 0], [.42, .4], [.19, .4], [.19, .82], [-.19, .82], [-.19, .4], [-.42, .4]].forEach((a, n) => h[n ? 'lineTo' : 'moveTo'](a[0], a[1])); h.closePath(); return new T.ExtrudeGeometry(h, { depth: d, bevelThickness: .05, bevelSize: k, bevelSegments: 3, steps: 1 }); };
       return G(rot(G(mesh(geo('ar1', () => shape(.05, .14)), q), mesh(geo('ar2', () => shape(.12, .04)), glow('#ffffff'), 0, 0, -.06), face(0, .46, .2, .75)), -.5)); }
@@ -295,7 +308,7 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
   function truck(c, x, z, ry = 0, y = -.62) {                     // delivery truck, cargo door facing -z
     return rot(at(G(box(1.36, 1.25, 2.1, '#f2f2ee', 0, .4, .2, .05), box(1.38, .24, 2.12, c, 0, .6, .2, .03), box(1.2, 1.05, .04, '#c8cdd1', 0, .48, -.86, .02), box(.03, 1.05, .05, '#8b949c', 0, .48, -.87, .01), box(1.3, .95, .85, c, 0, .32, 1.75, .12), box(1.1, .4, .04, '#7fa3b3', 0, .78, 2.17, .02), [[-.62, -.35], [.62, -.35], [-.62, 1.7], [.62, 1.7]].map(a => rot(at(cyl(.28, .28, .2, '#33363b', 0, -.1, 0, 16), a[0], .28, a[1]), 0, 0, 1.57)), box(.3, .13, .04, '#ffe9a8', -.42, .42, 2.18, .02), box(.3, .13, .04, '#ffe9a8', .42, .42, 2.18, .02)), x, y, z), 0, ry);
   }
-  const bike = (c, x, z, ry = 0) => rot(at(G([-.42, .42].map(d => ring(.2, .06, '#33363b', d, .22, 0)), box(.62, .16, .2, c, 0, .28, 0, .06), rot(box(.14, .42, .16, c, .3, .32, 0, .05), 0, 0, .3), box(.44, .09, .22, '#33363b', -.15, .5, 0, .04), rot(cyl(.02, .02, .5, '#59616b', .25, .76, -.25, 6), 1.57), ball(.07, '#ffe9a8', .42, .62, 0)), x, -.62, z), 0, ry);
+  const bike = (c, x, z, ry = 0) => { const m = moto(c).g; m.rotation.y = ry + Math.PI / 2; return at(m, x, -.62, z, .86); };
   function pole(x, z, w) { const wires = [0, 1, 2].map(i => rope('w' + [x, z, i, w], [[-w, 3.35 - i * .22, 0], [-w / 2, 3 - i * .22, 0], [0, 3.35 - i * .22, 0], [w / 2, 3 - i * .22, 0], [w, 3.35 - i * .22, 0]], .02, '#4b4f55')); return at(G(box(.2, 4, .2, '#b9b6ae', 0, 0, 0, .03), box(1, .1, .1, '#a5a29a', 0, 3.3, 0, .02), cyl(.18, .18, .45, '#9aa3a9', .3, 2.5, 0, 12), wires), x, -.62, z); }
   function rack(x, z, n, ry = 0, H = 3) {                         // pallet racking full of cartons
     const g = G(); for (let i = 0; i <= n; i++) g.add(box(.08, H, .08, '#2f6fa8', i * 1.5 - n * .75, 0, .35, .02), box(.08, H, .08, '#2f6fa8', i * 1.5 - n * .75, 0, -.35, .02));
@@ -405,6 +418,26 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
   }
 
   // who: [{x,y,dx,dy,look,color,h,z,moving,working}]   st: snapshot   t: game clock
+  // Seat a worker on their scooter: lean into turns, squat when pulling away, dip when braking, foot down when stopped.
+  const lp = new T.Vector3(), hv = new T.Vector3(), mi = new T.Matrix4();
+  function saddle(e, u, ride, p, dr, dt, now) {
+    const inn = u.inn;
+    if (!ride) { if (e.on) { e.on = 0; e.moto.g.visible = e.helm.visible = false; e.legs.forEach(l => l.visible = false); inn.rotation.set(0, 0, 0); inn.position.y = 0; u.body.position.set(0, 0, 0); u.hd.rotation.y = 0; u.f1.rotation.set(0, 0, 0); u.f2.rotation.set(0, 0, 0); e.r0 = 1; } e.px = p.x; e.py = p.y; return; }
+    if (!e.moto) { const c = COLORS[p.color % 6]; e.moto = moto(c); e.helm = helmet(c); e.legs = [0, 1].map(() => cyl(.105, .115, 1, '#5d6f8c', 0, 0, 0, 10)); inn.add(e.moto.g, ...e.legs); u.hd.add(e.helm); e.g.traverse(o => { if (o.isMesh) { o.castShadow = true; } }); }
+    if (!e.on) { e.on = 1; e.hop = 1; e.v = 0; e.lean = e.pitch = e.steer = 0; e.stop = 1; e.moto.g.visible = e.helm.visible = true; e.legs.forEach(l => l.visible = true); }
+    const D = Math.max(dt, .001), ds = Math.min(.5, Math.hypot(p.x - (e.px ?? p.x), p.y - (e.py ?? p.y))), k = q => 1 - Math.exp(-q * dt); e.px = p.x; e.py = p.y;
+    const v0 = e.v; e.v += (Math.min(9, ds / D) - e.v) * k(12); const acc = (e.v - v0) / D, yaw = dr / D, go = Math.min(1, e.v / 5);
+    e.lean += (Math.max(-.5, Math.min(.5, -yaw * .075 * (.35 + go))) - e.lean) * k(9); e.steer += (Math.max(-.55, Math.min(.55, yaw * .11)) - e.steer) * k(12); e.pitch += (Math.max(-.2, Math.min(.16, -acc * .008)) - e.pitch) * k(9); e.stop += ((e.v < .5 ? 1 : 0) - e.stop) * k(10); e.hop = Math.max(0, e.hop - dt * 3.6);
+    e.moto.w1.rotation.x += ds * 3.8; e.moto.w2.rotation.x += ds * 3.8; e.moto.front.rotation.y = e.steer;
+    const hum = Math.sin(now * 46) * .006 * (1 - go) + Math.sin(now * 19) * .014 * go, sit = .2 + Math.sin(e.hop * Math.PI) * .45;
+    inn.rotation.set(e.pitch, 0, e.lean + e.stop * .07); inn.position.y = hum;
+    u.body.position.set(0, sit + hum * 1.5, -.16); u.body.rotation.set(.1 + go * .13 + e.pitch * .6, 0, -e.lean * .35); u.hd.rotation.set(-.24 - go * .06, e.steer * .5, -e.lean * .5 - e.stop * .05);
+    // feet on the pegs; the left one goes to the ground at a stop
+    [[u.f1, -1, 0], [u.f2, 1, e.stop]].forEach(([f, d, s], i) => { const x = d * (.27 + s * .16), y = .36 - s * .25, z = .24 - s * .1; f.position.set(x, y, z); f.rotation.set(-.12 * (1 - s), d * .12, 0); const l = e.legs[i], hx = d * .17, hy = .5 + sit - .06, hz = -.12; hv.set(x - hx, y + .24 - hy, z - hz); l.position.set(hx, hy, hz); l.scale.set(1, hv.length(), 1); l.quaternion.setFromUnitVectors(UP, hv.normalize()); });
+    // hands stay on the grips through steering and leaning
+    u.body.updateMatrix(); mi.copy(u.body.matrix).invert(); const grip = d => { const c = Math.cos(e.steer), s = Math.sin(e.steer), x = d * .38, z = -.27; hv.set(x * c + z * s, 1.12, .62 - x * s + z * c).applyMatrix4(mi); return [hv.x, hv.y, hv.z]; }; reach(u, ...grip(-1), ...grip(1)); u.eyes.visible = u.blink > .1;
+    if (Math.random() < dt * (2 + go * 6)) { const b = -.85, sx = .22; burst(p.x + Math.sin(e.r) * b + Math.cos(e.r) * sx, .28, p.y + Math.cos(e.r) * b - Math.sin(e.r) * sx, ['#d6d1c8', '#c4beb4'], 1, .3); }
+  }
   function draw(st, who, t, dt, now, rect, marks) {
     stamp++; const k12 = Math.floor(now * 12), fresh = k12 !== tick; tick = k12; if (fresh) ren.shadowMap.needsUpdate = true;
     // Drop resolution in steps when a device cannot keep up.
@@ -430,18 +463,18 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
       if (!p) { if (people[i]) { scene.remove(people[i].g); people[i] = null; } return; }
       const key = p.look + '/' + p.color; let e = people[i];
       if (!e || e.key !== key) { if (e) scene.remove(e.g); e = people[i] = { key, g: worker(p.look, p.color), r: 0, r0: 1 }; scene.add(e.g); }
-      const g = e.g, u = g.userData, tr = Math.atan2(p.dx, p.dy); let d = tr - e.r; d = Math.atan2(Math.sin(d), Math.cos(d)); e.r += d * Math.min(1, dt * 16);
-      const base0 = Sim.height(L, p.x, p.y), ride = Sim.riding(L, p); g.position.set(p.x, base0 + (ride ? .34 : 0), p.y); g.rotation.set(0, e.r, 0); g.scale.setScalar(1.52); g.visible = true;
+      const g = e.g, u = g.userData, tr = Math.atan2(p.dx, p.dy); let d = tr - e.r; d = Math.atan2(Math.sin(d), Math.cos(d));
+      const base0 = Sim.height(L, p.x, p.y), ride = Sim.riding(L, p), dr = d * Math.min(1, dt * (ride ? 9 : 16)); e.r += dr; g.position.set(p.x, base0, p.y); g.rotation.set(0, e.r, 0); g.scale.setScalar(1.52); g.visible = true;
       if (p.z > 0) { const k = 1.5 - p.z; g.position.y = L.src.cars ? base0 + Math.sin(k * 6.3) * 1.6 : -k * 5; g.rotation.z = k * 4; g.visible = k < .5; }
-      if (ride && !(p.z > 0)) { put('bk' + i, 'bike' + p.color, p.x, 0, p.y, 1.95, e.r); if (p.moving && Math.random() < dt * 10) burst(p.x - Math.sin(e.r) * .7, .15, p.y - Math.cos(e.r) * .7, ['#d9d6cf', '#ffffff'], 1, .6); }
-      u.ph += dt * (p.moving && !ride ? 15 : 3); u.blink -= dt; if (u.blink < 0) u.blink = 2 + Math.random() * 3;
-      if (fresh || e.r0) { e.r0 = 0;
-        const w = p.moving && !ride ? 1 : 0, s = Math.sin(u.ph), wk = p.working ? Math.sin(now * 24) * .12 : 0;
+      saddle(e, u, ride, p, dr, dt, now);
+      u.ph += dt * (p.moving ? 15 : 3); u.blink -= dt; if (u.blink < 0) u.blink = 2 + Math.random() * 3;
+      if (!ride && (fresh || e.r0)) { e.r0 = 0;
+        const w = p.moving ? 1 : 0, s = Math.sin(u.ph), wk = p.working ? Math.sin(now * 24) * .12 : 0;
         u.f1.position.set(-.17, .11 + Math.max(0, s) * .15 * w, s * .22 * w); u.f2.position.set(.17, .11 + Math.max(0, -s) * .15 * w, -s * .22 * w); u.f1.rotation.x = -s * .35 * w; u.f2.rotation.x = s * .35 * w;
         u.body.position.y = w ? Math.abs(s) * .08 : s * .012; u.body.rotation.set(w * .12, 0, w ? s * .06 : Math.sin(now * 2 + i) * .02); u.hd.rotation.x = -.3; u.hd.rotation.z = Math.sin(now * 2.4 + i) * .06 + Math.sin(now * 97 + i) * .008;
-        if (p.h || p.working || ride) reach(u, -.27, .6 + wk, .5, .27, .6 - wk, .5); else reach(u, -.5, .4, .1 - s * .25 * w, .5, .4, .1 + s * .25 * w); u.eyes.visible = u.blink > .1;
+        if (p.h || p.working) reach(u, -.27, .6 + wk, .5, .27, .6 - wk, .5); else reach(u, -.5, .4, .1 - s * .25 * w, .5, .4, .1 + s * .25 * w); u.eyes.visible = u.blink > .1;
       }
-      if (p.h && !(p.z > 0)) { const o = ride ? -.62 : .56, hx = p.x + Math.sin(e.r) * o, hz = p.y + Math.cos(e.r) * o; put('h' + i, p.h, hx, base0 - Sim.height(L, hx, hz) + (ride ? .95 : .5) + u.body.position.y * .9, hz, 1.05, e.r); }
+      if (p.h && !(p.z > 0)) if (ride) { g.updateMatrixWorld(true); e.moto.load.getWorldPosition(lp); put('h' + i, p.h, lp.x, lp.y - Sim.height(L, lp.x, lp.z), lp.z, .92, e.r); } else put('h' + i, p.h, p.x + Math.sin(e.r) * .56, .5 + u.body.position.y * .9, p.y + Math.cos(e.r) * .56, 1.05, e.r);
       if (p.aura && Math.random() < dt * 14) burst(p.x, .15, p.y, p.aura, 1, .9);
       if (base.dark) { if (!lamps[i]) { lamps[i] = new T.PointLight('#ffc877', 11, 5.2, 1.5); scene.add(lamps[i]); } lamps[i].position.set(p.x, 1.9 + base0, p.y + .2); }
     });
