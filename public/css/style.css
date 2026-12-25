@@ -111,3 +111,5 @@ kbd{margin-left:auto;flex:none;font:700 15px/1 Mali;background:var(--ink);color:
 #btns .cell{height:64px;width:auto;background:var(--paper);border-radius:22px}
 @media(max-height:480px){#btns .cell{height:52px}#btns button{height:60px}#btns [data-b=g]{height:74px}.skill{margin:-10px 0 10px}}
 @media(max-width:820px) and (orientation:portrait){.goods{grid-template-columns:1fr}#buff{top:auto;bottom:320px}}
+.kit{flex:none}.quest{min-width:0}
+@media(max-width:1100px){.kit:has(~.kit:not([hidden])),.kit:not([hidden])~.kit{gap:4px}.kit:has(~.kit:not([hidden])) div,.kit:not([hidden])~.kit div{width:50px;height:50px;border-radius:16px}}
