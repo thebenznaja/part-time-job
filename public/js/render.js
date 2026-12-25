@@ -232,10 +232,10 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .035; sun.shadow.radius = 5;
     const c = sun.shadow.camera; c.left = c.bottom = -12; c.right = c.top = 12; c.far = 50; scene.add(hemi, sun, sun.target);
   }
-  function load(j, m) {
+  function load(j, m, sg) {
     if (world) { scene.remove(world); world.traverse(o => { if (o.isMesh && o.userData.own) o.geometry.dispose(); }); }
     live.forEach(o => scene.remove(o.g)); live.clear(); people.forEach(p => p && scene.remove(p.g)); people = []; fx.forEach(f => scene.remove(f.o)); fx = []; anim = []; lamps.forEach(l => scene.remove(l)); lamps = [];
-    L = Sim.level(j, m); const job = L.job.id, P = PAL[job], sc = L.src.scene, root = new T.Group(), w = world = new T.Group();
+    L = Sim.level(j, m, sg); const job = L.job.id, P = PAL[job], sc = L.src.scene, root = new T.Group(), w = world = new T.Group();
     const bg = SKY[sc] || P.bg; scene.background = new T.Color(clay(bg)); scene.fog = new T.Fog(clay(bg), 34, 70);
     const dark = !!L.src.dark; hemi.intensity = dark ? .55 : 1.75; sun.intensity = dark ? .3 : 1.75; rim.intensity = .5; tick = -1; base = { h: hemi.intensity, dark };
     const colors = sc === 'river' ? ['#ffe3b5', '#f8cf98'] : sc === 'sea' ? ['#ffe9c4', '#fbd3a0'] : sc === 'space' ? ['#e9e2ff', '#c9c0f5'] : P.f;
@@ -333,7 +333,7 @@ root.add(box(2.3, h, 2.2, c, x, y, z, .25), rot(cone(1.95, 1.2, night ? '#8f80e0
       const key = p.look + '/' + p.color; let e = people[i];
       if (!e || e.key !== key) { if (e) scene.remove(e.g); e = people[i] = { key, g: worker(p.look, p.color), r: 0, r0: 1 }; scene.add(e.g); }
       const g = e.g, u = g.userData, tr = Math.atan2(p.dx, p.dy); let d = tr - e.r; d = Math.atan2(Math.sin(d), Math.cos(d)); e.r += d * Math.min(1, dt * 16);
-      g.position.set(p.x, L.src.glide ? .08 + Math.sin(now * 2 + i) * .05 : 0, p.y); g.rotation.set(0, e.r, 0); g.scale.setScalar(1.52); g.visible = true;
+      g.position.set(p.x, L.src.scene === 'space' ? .08 + Math.sin(now * 2 + i) * .05 : 0, p.y); g.rotation.set(0, e.r, 0); g.scale.setScalar(1.52); g.visible = true;
       if (p.z > 0) { const k = 1.5 - p.z; g.position.y = -k * 5; g.rotation.z = k * 4; g.visible = k < .5; }
       u.ph += dt * (p.moving ? 15 : 3); u.blink -= dt; if (u.blink < 0) u.blink = 2 + Math.random() * 3;
       if (fresh || e.r0) { e.r0 = 0;

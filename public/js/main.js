@@ -6,30 +6,35 @@ const ri = n => Math.floor(Math.random() * n), pic = (c, l) => el('img', { src: 
 
 let me = store.get('me', null) || { nm: ['มือใหม่', 'กะดึก', 'ขยัน', 'สายชิล', 'ตัวตึง'][ri(5)] + (10 + ri(90)), lk: ri(6), co: ri(6) };
 let bank = Math.max(0, num(store.get('bank', 0))), gear = Sim.gearOf(store.get('gear', [])); let best = store.get('best', {}), online = null, room = null, host = false, two = false, screen = 'menu', code = '';
-let lob = { job: 0, map: 0, mode: 0, ph: 'lobby', slots: [], gid: 0 };
+let xp = Math.max(0, num(store.get('xp', 0))), stg = store.get('stages', []); if (!Array.isArray(stg)) stg = [];
+const starOf = n => inR(stg[n], 4), openS = n => n === 1 || starOf(n - 1) > 0 || starOf(n) > 0, nextS = () => { for (let n = 1; n < 41; n++) if (!starOf(n)) return openS(n) ? n : 1; return 40; };
+const stage = n => { const g = Sim.STAGES[n]; return { sg: n, job: g.job, map: g.map, mode: 0 }; };
+const rankBox = (e, note) => { const L = Sim.levelOf(xp); e.replaceChildren(el('b', { textContent: 'เลเวล ' + L.lv }), el('span', { textContent: L.rank }), el('i'), el('small', { textContent: note || `อีก ${L.need - L.at} XP ขึ้นเลเวล ${L.lv + 1}` })); e.children[2].style.setProperty('--w', L.at / L.need * 100 + '%'); };
+let lob = { sg: 0, job: 0, map: 0, mode: 0, ph: 'lobby', slots: [], gid: 0 };
 let G = null, bodies = [], snap = null, clock = -3.5, acc = 0, sent = 0, evSeen = 0, floats = [], remote = {}, noHost = 0, stale = 0, lastSt = null, lastUi = '', attract = 0, prev = 0, joined = 0;
 const who2 = () => ({ nm: 'คนที่ 2', lk: (me.lk + 3) % 6, co: (me.co + 1) % 6 });
-const save = () => { store.set('me', me); if (room) room.set({ nm: me.nm, lk: me.lk, co: me.co, gr: gear }); };
+const save = () => { store.set('me', me); if (room) room.set({ nm: me.nm, lk: me.lk, co: me.co, gr: gear, lv: Sim.levelOf(xp).lv }); };
 let tt; const toast = s => { $('toast').textContent = s; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 3200); };
 const show = s => { screen = s; document.body.dataset.s = s; $('count').textContent = ''; };
 
 // ---------- menu ----------
 function paintMe() {
+  rankBox($('rank'));
   $('face').src = View.icon('who', me.lk << 3 | me.co); $('face').alt = View.LOOKS[me.lk][0]; { const k = Sim.SKILLS[me.lk]; $('skill').replaceChildren(pic('k' + me.lk), el('span', {}, el('b', { textContent: `${View.LOOKS[me.lk][0]}: ${k.name}` }), k.desc)); }
   [...$('cols').children].forEach((b, i) => b.setAttribute('aria-pressed', i === me.co));
 }
 $('nick').value = me.nm; $('nick').oninput = e => { me.nm = e.target.value.trim().slice(0, 12) || 'ไร้ชื่อ'; save(); };
 View.COLORS.forEach((c, i) => { const b = el('button', { onclick: () => { me.co = i; save(); paintMe(); } }); b.style.background = c; b.setAttribute('aria-label', 'สีที่ ' + (i + 1)); $('cols').append(b); });
 $('lookL').onclick = () => { me.lk = (me.lk + 5) % 6; save(); paintMe(); }; $('lookR').onclick = () => { me.lk = (me.lk + 1) % 6; save(); paintMe(); };
-$('solo').onclick = () => { host = true; room = null; two = false; lob = { ...lob, ph: 'lobby', slots: ['me'] }; openLobby(); };
+$('solo').onclick = () => { host = true; room = null; two = false; lob = { ...lob, ...stage(nextS()), ph: 'lobby', slots: ['me'] }; openLobby(); };
 $('host').onclick = async () => { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; await enter(Array.from({ length: 4 }, () => a[ri(a.length)]).join(''), true); };
 $('joinf').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toUpperCase(); if (/^[A-Z0-9]{4}$/.test(c)) enter(c, false); else toast('รหัสห้องมี 4 ตัว'); };
 async function enter(c, asHost) {
   if (!online || room) return; ['host', 'join'].forEach(i => $(i).disabled = true); let r;
   try { r = await online.join(c); } catch { toast('เข้าห้องไม่ได้ ลองอีกครั้ง'); return; } finally { ['host', 'join'].forEach(i => $(i).disabled = false); }
   room = r; host = asHost; code = c; two = false; noHost = 0; stale = 0; joined = performance.now(); remote = {};
-  lob = { job: lob.job, map: lob.map, mode: lob.mode, ph: 'lobby', slots: [], gid: 0 };
-  room.set({ nm: me.nm, lk: me.lk, co: me.co, gr: gear, jt: Date.now(), host: asHost ? 1 : 0, lob: asHost ? lob : null, st: null, i: null });
+  lob = { ...stage(nextS()), ph: 'lobby', slots: [], gid: 0 };
+  room.set({ nm: me.nm, lk: me.lk, co: me.co, gr: gear, lv: Sim.levelOf(xp).lv, jt: Date.now(), host: asHost ? 1 : 0, lob: asHost ? lob : null, st: null, i: null });
   if (asHost) syncLobby(); try { history.replaceState(null, '', '#' + 'r-' + c.toLowerCase()); } catch {}
   openLobby();
 }
@@ -50,12 +55,12 @@ Net.connect().then(n => {
 // ---------- lobby ----------
 const peers = () => room ? room.peers() : [], hostPeer = () => peers().filter(p => p.d.host === 1).sort((a, b) => num(a.d.jt) - num(b.d.jt))[0];
 const myId = () => room ? peers().find(p => p.me)?.id : 'me';
-const info = id => { if (isBot(id)) { const [lk, co] = botBits(id); return { nm: 'บอต' + View.LOOKS[lk][0], lk, co, bot: 1 }; } if (!room) return id === 'p2' ? who2() : me; const p = peers().find(p => p.id === id); if (!p) return null; return { nm: String(p.d.nm || 'เพื่อน').slice(0, 12), lk: inR(p.d.lk, 6), co: inR(p.d.co, 6) }; };
+const info = id => { if (isBot(id)) { const [lk, co] = botBits(id); return { nm: 'บอต' + View.LOOKS[lk][0], lk, co, bot: 1 }; } if (!room) return id === 'p2' ? who2() : { ...me, lv: Sim.levelOf(xp).lv }; const p = peers().find(p => p.id === id); if (!p) return null; return { nm: String(p.d.nm || 'เพื่อน').slice(0, 12), lk: inR(p.d.lk, 6), co: inR(p.d.co, 6), lv: inR(p.d.lv, 100) || 1 }; };
 // Bots live in the slot list as "bot-<look>-<colour>-<level>", so everyone in the room can show them.
 const isBot = id => /^bot-[0-5]-[0-5]-[0-2]$/.test(id), botBits = id => id.split('-').slice(1).map(Number); let botLv = inR(store.get('botlv', 1), 3), bots = [];
 function addBot() { const c = lob.slots.map(s => info(s)).filter(Boolean), free = k => { const a = [0, 1, 2, 3, 4, 5].filter(i => !c.some(p => p[k] === i)); return a[ri(a.length)]; }; if (lob.slots.length < 4) setLob({ slots: [...lob.slots, `bot-${free('lk')}-${free('co')}-${botLv}`] }); }
 function openLobby() { show('lobby'); lastUi = ''; loadMap(); paintLobby(); }
-let shown = ''; function loadMap(j = lob.job, m = lob.map) { if (shown !== j + '/' + m) { shown = j + '/' + m; View.load(j, m); } document.body.style.setProperty('--job', Sim.JOBS[j].color); }
+let shown = ''; function loadMap(j = lob.job, m = lob.map, sg = lob.sg) { const k = [j, m, !!sg && Sim.STAGES[sg].rules.includes('wax')].join(); if (shown !== k) { shown = k; View.load(j, m, sg); } document.body.style.setProperty('--job', Sim.JOBS[j].color); }
 function setLob(p) { if (!host) return; lob = { ...lob, ...p }; syncLobby(); loadMap(); paintLobby(); }
 function syncLobby() {
   if (!room || !host) return; const ids = peers().filter(p => p.d.nm || p.me).map(p => p.id);
@@ -67,9 +72,16 @@ function paintLobby() {
   const cs = lob.slots.map(s => s && info(s)), k = JSON.stringify([lob, cs, host, two, code, !!room]); if (k === lastUi) return; lastUi = k;
   const J = Sim.JOBS[lob.job], ro = host ? '' : 'ro', b = (sel, fn, ...c) => { const x = el('button', { className: ro, onclick: () => host && fn() }, ...c); x.setAttribute('aria-pressed', sel); return x; };
   $('lobt').textContent = room ? 'ห้องพักพนักงาน' : 'เลือกกะ'; $('codeb').hidden = !room; $('codeb').textContent = code;
-  $('crew').replaceChildren(...[0, 1, 2, 3].map(i => cs[i] ? el(cs[i].bot ? 'button' : 'div', cs[i].bot ? { className: 'bot ' + ro, title: 'เอาบอตออก', onclick: () => host && setLob({ slots: lob.slots.filter((_, n) => n !== i) }) } : {}, pic('who', cs[i].lk << 3 | cs[i].co), cs[i].nm, el('small', { textContent: Sim.SKILLS[cs[i].lk].name })) : host && i === lob.slots.length ? el('button', { className: 'add', onclick: addBot }, el('b', { textContent: '+' }), 'เพิ่มบอต') : el('div', { className: 'none', textContent: 'ว่าง' })));
+  $('crew').replaceChildren(...[0, 1, 2, 3].map(i => cs[i] ? el(cs[i].bot ? 'button' : 'div', cs[i].bot ? { className: 'bot ' + ro, title: 'เอาบอตออก', onclick: () => host && setLob({ slots: lob.slots.filter((_, n) => n !== i) }) } : {}, pic('who', cs[i].lk << 3 | cs[i].co), cs[i].nm, el('small', { textContent: (cs[i].lv ? `Lv.${cs[i].lv} · ` : '') + Sim.SKILLS[cs[i].lk].name })) : host && i === lob.slots.length ? el('button', { className: 'add', onclick: addBot }, el('b', { textContent: '+' }), 'เพิ่มบอต') : el('div', { className: 'none', textContent: 'ว่าง' })));
   const bl = lob.slots.filter(isBot).map(s => botBits(s)[2])[0]; $('blv').hidden = bl === undefined; $('blv').replaceChildren(...bl === undefined ? [] : Bot.LEVELS.map((v, i) => b(i === bl, () => { botLv = i; store.set('botlv', i); setLob({ slots: lob.slots.map(s => isBot(s) ? s.slice(0, -1) + i : s) }); }, v.name, el('span', { textContent: v.desc }))));
-  $('jobs').replaceChildren(...Sim.JOBS.map((j, i) => { const x = b(i === lob.job, () => setLob({ job: i, map: 0 }), el('b', { textContent: j.name }), el('span', { textContent: j.tag })); x.style.setProperty('--c', ['#1f8a7c', '#c9521f', '#c93b73', '#4a64c9'][i]); return x; }));
+  const C = ['#1f8a7c', '#c9521f', '#c93b73', '#4a64c9'];
+  $('tabs').replaceChildren(b(lob.sg > 0, () => setLob(stage(nextS())), 'ไต่ด่าน'), b(!lob.sg, () => setLob({ sg: 0 }), 'เลือกเอง')); $('climb').hidden = !lob.sg; $('free').hidden = !!lob.sg;
+  if (lob.sg) {
+    $('stages').replaceChildren(...Sim.CHAPTERS.flatMap((t, c) => [el('h4', { textContent: `บทที่ ${c + 1}: ${t}` }), el('div', {}, ...Sim.STAGES.filter(g => g && g.c === c).map(g => { const n = g.n, v = starOf(n), x = b(n === lob.sg, () => setLob(stage(n)), String(n), el('span', { textContent: v ? '★'.repeat(v) : 'ใหม่' })); x.disabled = host && !openS(n); x.style.setProperty('--c', C[g.job]); x.setAttribute('aria-label', `ด่าน ${n} ${Sim.JOBS[g.job].maps[g.map].name} ${x.disabled ? 'ยังล็อกอยู่' : v + ' ดาว'}`); return x; }))]));
+    const g = Sim.STAGES[lob.sg], T = Sim.targets(lob.slots.length || 1, g.job, g.map, g.n);
+    $('sinfo').replaceChildren(el('b', { textContent: `ด่าน ${g.n}: ${J.name} · ${J.maps[g.map].name}` }), J.maps[g.map].twist, ...g.rules.map(k => el('p', {}, el('em', { textContent: Sim.RULES[k].name }), ' ' + Sim.RULES[k].desc)), el('p', { textContent: `ผ่านด่านที่ ฿${T[0]} · 2 ดาว ฿${T[1]} · 3 ดาว ฿${T[2]}` }));
+  }
+  $('jobs').replaceChildren(...Sim.JOBS.map((j, i) => { const x = b(i === lob.job, () => setLob({ job: i, map: 0 }), el('b', { textContent: j.name }), el('span', { textContent: j.tag })); x.style.setProperty('--c', C[i]); return x; }));
   $('maps').replaceChildren(...J.maps.map((m, i) => { const s = best[`${lob.job}/${i}`] || 0; return b(i === lob.map, () => setLob({ map: i }), m.name, el('span', { textContent: m.twist }), el('span', { textContent: s ? `ดีสุด ${s} ดาว` : 'ยังไม่มีดาว' })); }));
   $('modes').replaceChildren(...Sim.MODES.map((m, i) => b(i === lob.mode, () => setLob({ mode: i }), m.name, el('span', { textContent: m.desc }))));
   $('how').replaceChildren(...J.steps.map((s, i) => el('li', {}, el('i', {}, ...J.show[i].map(c => pic(c))), s)));
@@ -77,34 +89,39 @@ function paintLobby() {
   $('shop').replaceChildren(...Sim.GEAR.map((e, i) => { const v = gear[i], c = e.cost[v], x = el('button', { disabled: c === undefined || bank < c, onclick: () => { if (bank < c) return; bank -= c; gear = gear.map((q, n) => n === i ? q + 1 : q); store.set('bank', bank); store.set('gear', gear); save(); Snd.play('cash'); lastUi = ''; paintLobby(); } }, pic('u' + i), el('span', {}, el('b', { textContent: e.name + (v ? ' ขั้น ' + v : '') }), e.desc), el('em', { textContent: c === undefined ? 'เต็มแล้ว' : '฿' + c })); return x; }));
   $('goods').replaceChildren(...Sim.ITEMS.map((e, i) => el('li', {}, pic('i' + i), el('span', {}, el('b', { textContent: e.name }), e.desc))));
   $('start').hidden = !host; $('waitm').hidden = host; $('two').hidden = !!room || matchMedia('(pointer:coarse)').matches && !two; $('two').textContent = two ? 'เอาคนที่ 2 ออก' : 'เพิ่มคนที่ 2';
-  $('start').disabled = lob.mode === 1 && cs.filter(Boolean).length < 2; $('start').textContent = $('start').disabled ? 'แข่งทีมต้องมี 2 คน' : 'เริ่มกะ';
+  $('start').disabled = lob.mode === 1 && cs.filter(Boolean).length < 2; $('start').textContent = $('start').disabled ? 'แข่งทีมต้องมี 2 คน' : lob.sg ? 'เริ่มด่าน ' + lob.sg : 'เริ่มกะ';
 }
 $('back').onclick = () => leave();
 $('two').onclick = () => { two = !two; setLob({ slots: ['me', ...two ? ['p2'] : [], ...lob.slots.filter(isBot)].slice(0, 4) }); };
 $('codeb').onclick = () => navigator.clipboard?.writeText(code).then(() => toast('คัดลอกรหัสแล้ว ส่งให้เพื่อนได้เลย'), () => toast('รหัสห้องคือ ' + code));
-$('start').onclick = () => { if (!host) return; if (room) syncLobby(); lob = { ...lob, slots: lob.slots.filter(Boolean), ph: 'play', gid: Date.now() }; syncLobby(); begin(); };
+$('next').onclick = () => { if (!host) return; if (lob.won && lob.sg < 40) lob = { ...lob, ...stage(lob.sg + 1) }; if (room) room.set({ st: null }); $('start').onclick(); };
+$('start').onclick = () => { if (!host) return; if (room) syncLobby(); lob = { ...lob, won: 0, slots: lob.slots.filter(Boolean), ph: 'play', gid: Date.now() }; syncLobby(); begin(); };
 
 // ---------- a shift ----------
 function begin() {
-  loadMap(); const L = Sim.level(lob.job, lob.map); bodies = []; remote = {}; floats = []; evSeen = 0; snap = null; clock = -3.5; acc = 0; stale = 0; lastSt = null;
+  loadMap(); const L = Sim.level(lob.job, lob.map, lob.sg); bodies = []; remote = {}; floats = []; evSeen = 0; snap = null; clock = -3.5; acc = 0; stale = 0; lastSt = null;
   lob.slots.forEach((id, n) => { if (id === myId() || id === 'p2') { const b = Sim.newBody(...L.spawns[n]); Object.assign(b, { slot: n, dev: id === 'p2' ? 1 : 0, g: 0, t: 0, w: 0, k: 0, u: 0 }); bodies.push(b); } });
   bots = host ? lob.slots.flatMap((id, n) => isBot(id) ? [Object.assign(Sim.newBody(...L.spawns[n]), { slot: n, lk: botBits(id)[0], lv: botBits(id)[2], m: Bot.make(), g: 0, w: 0, k: 0, u: 0 })] : []) : [];
-  G = host ? Sim.create(lob.job, lob.map, lob.mode, lob.slots.length, Date.now() % 1e9) : null; if (G) snap = Sim.snapshot(G);
-  $('orders').replaceChildren(); ordEls.clear(); adv = []; notes = []; noteT = 0; ['q0', 'q1', 'bonus'].forEach(i => { $(i).hidden = true; $(i).dataset.k = ''; }); $('note').classList.remove('on'); show('play'); Snd.boot(); Snd.music(lob.job); begin.n = 4; if (!bodies.length) toast('กะเริ่มแล้ว ดูไปก่อน รอบหน้าได้ลงงาน');
+  G = host ? Sim.create(lob.job, lob.map, lob.mode, lob.slots.length, Date.now() % 1e9, lob.sg) : null; if (G) snap = Sim.snapshot(G);
+  $('orders').replaceChildren(); ordEls.clear(); adv = []; notes = []; noteT = 0; ['q0', 'q1', 'bonus'].forEach(i => { $(i).hidden = true; $(i).dataset.k = ''; }); $('note').classList.remove('on'); if (lob.sg) { const g = Sim.STAGES[lob.sg]; notify(`ด่าน ${g.n}: ` + (g.rules.map(k => Sim.RULES[k].name).join(' + ') || Sim.JOBS[g.job].maps[g.map].name), null, '#b58cf0'); } show('play'); Snd.boot(); Snd.music(lob.job); begin.n = 4; if (!bodies.length) toast('กะเริ่มแล้ว ดูไปก่อน รอบหน้าได้ลงงาน');
 }
 function finish() {
-  show('end'); Snd.music(-1); const s = snap || { sc: [0, 0], d: 0, m: 0, n: [] }, T = Sim.targets(lob.slots.length, lob.job, lob.map), team = lob.mode === 1, ot = lob.mode === 2;
+  show('end'); Snd.music(-1); const s = snap || { sc: [0, 0], d: 0, m: 0, n: [] }, T = Sim.targets(lob.slots.length, lob.job, lob.map, lob.sg), team = lob.mode === 1, ot = lob.mode === 2;
   const stars = team ? 0 : ot ? [70, 150, 240].filter(v => s.t >= v).length : T.filter(v => s.sc[0] >= v).length;
-  $('endt').textContent = team ? s.sc[0] === s.sc[1] ? 'เสมอกัน' : s.sc[0] > s.sc[1] ? 'ทีมแดงชนะ' : 'ทีมฟ้าชนะ' : ['ยังไม่ผ่านด่าน', 'ผ่านด่าน!', 'ผ่านด่าน พนักงานดีเด่น!', 'ผ่านด่าน เลื่อนขั้นเลย!'][stars];
+  $('endt').textContent = team ? s.sc[0] === s.sc[1] ? 'เสมอกัน' : s.sc[0] > s.sc[1] ? 'ทีมแดงชนะ' : 'ทีมฟ้าชนะ' : ['ยังไม่ผ่านด่าน', 'ผ่านด่าน!', 'ผ่านด่าน พนักงานดีเด่น!', 'ผ่านด่าน เลื่อนขั้นเลย!'][stars]; if (lob.sg) $('endt').textContent = stars ? lob.sg === 40 ? 'จบครบ 40 ด่านแล้ว!' : `ผ่านด่าน ${lob.sg} แล้ว!` : `ยังไม่ผ่านด่าน ${lob.sg}`;
   $('ends').innerHTML = team ? '' : [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="${i < stars ? '#ffc21a' : '#ddd7e8'}" d="M12 1.8l3 6.7 7.2.8-5.4 4.9 1.5 7.2L12 17.8l-6.3 3.6 1.5-7.2L1.8 9.3l7.2-.8z"/></svg>`).join('');
   $('ends').hidden = team; for (let i = 0; i < stars; i++) setTimeout(() => Snd.play('star'), 300 + i * 250);
   $('endv').textContent = team ? `${s.sc[0]} : ${s.sc[1]}` : `฿${s.sc[0]}`;
   const row = (a, b) => [el('dt', { textContent: a }), el('dd', { textContent: b })];
-  const mySlot = bodies[0]?.slot, earn = mySlot === undefined ? 0 : Math.max(0, Math.round(num(s.sc[team ? mySlot % 2 : 0]))); bank += earn; store.set('bank', bank);
+  const mySlot = bodies[0]?.slot, earn = mySlot === undefined ? 0 : Math.max(0, Math.round(num(s.sc[team ? mySlot % 2 : 0]))); bank += earn;
+  const was = Sim.levelOf(xp).lv, first = lob.sg && mySlot !== undefined && stars && !starOf(lob.sg), gain = mySlot === undefined ? 0 : earn + 25 * stars + (first ? 60 : 0); xp += gain; const up = Sim.levelOf(xp), gift = Array.from({ length: up.lv - was }, (_, i) => 40 + 10 * (was + i + 1)).reduce((a, b) => a + b, 0); bank += gift; store.set('bank', bank); store.set('xp', xp);
+  if (lob.sg && mySlot !== undefined && stars > starOf(lob.sg)) { stg[lob.sg] = stars; store.set('stages', stg); } lob.won = stars > 0 ? 1 : 0; save();
+  rankBox($('endx'), up.lv > was ? `เลเวลอัป! ได้โบนัส ฿${gift} และเดินเร็วขึ้น` : `+${gain} XP · อีก ${up.need - up.at} XP ขึ้นเลเวล ${up.lv + 1}`); rankBox($('rank')); if (up.lv > was) setTimeout(() => Snd.play('quest'), 1100);
+  $('next').hidden = !host || !lob.sg || stars > 0 && lob.sg === 40; $('next').textContent = stars ? `ไปด่าน ${lob.sg + 1}` : 'ลองด่านนี้อีกครั้ง'; $('again').className = $('next').hidden ? 'big' : 'big alt';
   $('endd').replaceChildren(...[...row('เข้ากระเป๋าคุณ', `+฿${earn}`), ...row('ส่งงานสำเร็จ', s.d), ...row('ลูกค้าหนี', s.m), ...ot ? row('อยู่รอด', mmss(s.t)) : team ? [] : stars < 3 ? row('ดาวถัดไป', '฿' + T[stars]) : [], ...lob.slots.flatMap((id, i) => row((info(id)?.nm || 'ออกไปแล้ว') + (team ? i % 2 ? ' (ฟ้า)' : ' (แดง)' : ''), `ส่ง ${num(s.n?.[i])}`))]);
   $('again').hidden = !host; $('endw').hidden = host; const k = `${lob.job}/${lob.map}`; if (stars > (best[k] || 0)) { best[k] = stars; store.set('best', best); }
 }
-$('again').onclick = () => { if (!host) return; lob = { ...lob, ph: 'lobby', slots: lob.slots.filter(Boolean) }; G = null; if (room) room.set({ st: null }); syncLobby(); openLobby(); };
+$('again').onclick = () => { if (!host) return; lob = { ...lob, ...lob.won && lob.sg && lob.sg < 40 ? stage(lob.sg + 1) : {}, ph: 'lobby', slots: lob.slots.filter(Boolean) }; G = null; if (room) room.set({ st: null }); syncLobby(); openLobby(); };
 let quitAt = 0; $('quit').onclick = () => { if (performance.now() - quitAt > 2500) { quitAt = performance.now(); return toast('กด ✕ อีกครั้งเพื่อออกจากกะ'); } if (room) leave(); else { G = null; lob.ph = 'lobby'; Snd.music(-1); openLobby(); } };
 const muteIcon = () => { $('mute').innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>${Snd.on ? '<path d="M17 8.5a5 5 0 010 7"/>' : '<path d="M17 9l5 6m0-6l-5 6"/>'}</svg>`; $('mute').setAttribute('aria-label', Snd.on ? 'ปิดเสียง' : 'เปิดเสียง'); };
 $('mute').onclick = () => { Snd.toggle(); muteIcon(); };
@@ -151,7 +168,7 @@ function needIcons(n) { if (/^[!tep]/.test(n)) return n.split(',').map(c => [c.r
 function hud() {
   const s = snap; $('time').textContent = mmss(s.l); $('time').classList.toggle('low', s.l < 20);
   const team = lob.mode === 1; $('score').textContent = team ? `${s.sc[0]} : ${s.sc[1]}` : '฿' + s.sc[0];
-  if (lob.mode === 0) { const T = Sim.targets(lob.slots.length, lob.job, lob.map); $('stars').innerHTML = `<i style="width:${Math.min(100, num(s.sc[0]) / T[2] * 100)}%"></i>` + T.slice(0, 2).map(v => `<u style="left:${v / T[2] * 100}%"></u>`).join(''); } $('stars').hidden = lob.mode !== 0;
+  if (lob.mode === 0) { const T = Sim.targets(lob.slots.length, lob.job, lob.map, lob.sg); $('stars').innerHTML = `<i style="width:${Math.min(100, num(s.sc[0]) / T[2] * 100)}%"></i>` + T.slice(0, 2).map(v => `<u style="left:${v / T[2] * 100}%"></u>`).join(''); } $('stars').hidden = lob.mode !== 0;
   const seen = new Set();
   s.o.forEach(o => {
     seen.add(o[0]); let e = ordEls.get(o[0]);
@@ -212,11 +229,11 @@ function quests() {
 const CK = v => typeof v === 'string' && v.length < 9 ? v : '';
 function okSnap(s) { return s && typeof s === 'object' && [s.s, s.f, s.o, s.e, s.h, s.sc].every(Array.isArray) && s.s.every(q => Array.isArray(q) && View.L.st[q[0]]) && s.f.every(Array.isArray) && s.o.every(o => Array.isArray(o) && typeof o[1] === 'string'); }
 const kit = n => Array.isArray(snap?.p?.[n]) ? snap.p[n] : [0, 1, -1, 0, 0], crewB = n => (Array.isArray(snap?.b) && snap.b[lob.mode === 1 ? n % 2 : 0]) || [0, 0, 0, 0];
-const r2 = v => Math.round(v * 100) / 100, boost = (n, sh = gear[0]) => (num(kit(n)[3]) > 0 ? 1.6 : 1) * (num(crewB(n)[1]) > 0 ? 1.3 : 1) * (1 + .07 * sh);
+const r2 = v => Math.round(v * 100) / 100, boost = (n, sh = gear[0]) => (num(kit(n)[3]) > 0 ? 1.6 : 1) * (num(crewB(n)[1]) > 0 ? 1.3 : 1) * (1 + .07 * sh) * (sh === gear[0] && n === bodies[0]?.slot ? 1 + Math.min(10, Sim.levelOf(xp).lv - 1) * .01 : 1);
 const aura = n => num(kit(n)[3]) > 0 || num(crewB(n)[1]) > 0 ? ['#ffb52e', '#ff6f61'] : kit(n)[4] || num(crewB(n)[3]) > 0 ? ['#ffd84d', '#6fd98a'] : num(crewB(n)[0]) > 0 ? ['#ff6fa8', '#b58cf0'] : null;
 function kits() {
   const t = document.body.classList.contains('touch'), cell = (box, ic, key, cd, max, name) => { const k = [ic, key].join(); if (box.dataset.k !== k) { box.dataset.k = k; box.title = name; box.replaceChildren(...ic ? [pic(ic)] : [], el('u'), ...key ? [el('kbd', { textContent: key })] : []); } box.style.setProperty('--cd', cd > 0 ? Math.min(100, cd / Math.max(1, max) * 100) + '%' : '0%'); box.classList.toggle('ready', !!ic && cd <= 0); const u = box.querySelector('u'), v = cd > 0 ? String(Math.ceil(cd)) : ''; if (u.textContent !== v) u.textContent = v; };
-  [0, 1].forEach(n => { const b = bodies[n], K = $('kit' + n); K.hidden = !b || t; if (!b) return; const p = kit(b.slot), lk = (info(lob.slots[b.slot]) || me).lk, it = inR(num(p[2]) + 1, 6) - 1, two = bodies.length > 1 && b.dev; cell(K.children[0], 'k' + lk, two ? ',' : 'F', num(p[0]), num(p[1], 1), Sim.SKILLS[lk].name); cell(K.children[1], it < 0 ? '' : 'i' + it, two ? 'M' : 'R', 0, 1, it < 0 ? 'ยังไม่มีของ' : Sim.ITEMS[it].name); if (!n && t) { cell($('bk'), 'k' + lk, '', num(p[0]), num(p[1], 1), 'สกิล'); cell($('bu'), it < 0 ? '' : 'i' + it, '', 0, 1, 'ใช้ของ'); } });
+  [0, 1].forEach(n => { const b = bodies[n], K = $('kit' + n); K.hidden = !b || t || clock < 0; if (!b) return; const p = kit(b.slot), lk = (info(lob.slots[b.slot]) || me).lk, it = inR(num(p[2]) + 1, 6) - 1, two = bodies.length > 1 && b.dev; cell(K.children[0], 'k' + lk, two ? ',' : 'F', num(p[0]), num(p[1], 1), Sim.SKILLS[lk].name); cell(K.children[1], it < 0 ? '' : 'i' + it, two ? 'M' : 'R', 0, 1, it < 0 ? 'ยังไม่มีของ' : Sim.ITEMS[it].name); if (!n && t) { cell($('bk'), 'k' + lk, '', num(p[0]), num(p[1], 1), 'สกิล'); cell($('bu'), it < 0 ? '' : 'i' + it, '', 0, 1, 'ใช้ของ'); } });
   const B = crewB(bodies[0]?.slot || 0), on = [['งานไว', B[0]], ['วิ่งไว', B[1]], ['หยุดเวลารอ', B[2]], ['เงิน 2 เท่า', B[3]]].filter(a => num(a[1]) > 0).map(a => `${a[0]} ${Math.ceil(a[1])}`).join(' · '); if ($('buff').textContent !== on) $('buff').textContent = on;
 }
 function play(dt) {
@@ -247,7 +264,7 @@ function play(dt) {
   return who;
 }
 const EMPTY = { s: [], f: [], o: [], e: [], h: [], sc: [0, 0], c: 0 };
-function demo() { const o = attract++; loadMap(o % 4, (o >> 2) % 2); demo.t = 0; }
+function demo() { const o = attract++; loadMap(o % 4, (o >> 2) % 2, 0); demo.t = 0; }
 function idle(now) { const L = View.L, J = L.job; return L.spawns.map((s, i) => { const a = now * .7 + i * 1.6; return { x: s[0] + Math.sin(a) * .5, y: s[1] + Math.cos(a) * .3, dx: Math.cos(a), dy: -Math.sin(a), look: i ? (me.lk + i) % 6 : me.lk, color: i ? (me.co + i) % 6 : me.co, h: J.show[i][0], moving: 1 }; }); }
 function roomTick(dt) {
   if (!room) return; if (room.lost?.()) return leave('หลุดจากห้อง ลองเข้าใหม่อีกครั้ง'); const h = hostPeer();
@@ -255,7 +272,7 @@ function roomTick(dt) {
   if (!host) {
     if (h) {
       noHost = 0; const l = h.d.lob; if (l && typeof l === 'object' && Array.isArray(l.slots)) {
-        const was = lob; lob = { job: inR(l.job, 4), map: inR(l.map, 2), mode: inR(l.mode, 3), ph: l.ph, slots: l.slots.slice(0, 4), gid: num(l.gid) };
+        const was = lob; lob = { sg: inR(l.sg, 41), job: inR(l.job, 4), map: inR(l.map, 2), mode: inR(l.mode, 3), ph: l.ph, slots: l.slots.slice(0, 4), gid: num(l.gid) };
         if (lob.ph === 'play' && lob.gid !== was.gid) begin(); else if (lob.ph === 'lobby' && screen !== 'lobby') { Snd.music(-1); openLobby(); } else if (lob.ph === 'end' && screen === 'play' && stale > 1) finish(); if (screen === 'lobby') loadMap();
       }
     } else if ((noHost += dt) > 2.5) {

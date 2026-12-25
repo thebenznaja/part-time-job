@@ -59,6 +59,21 @@ const Sim = (() => {
     { name: 'นาฬิกาข้อมือ', desc: 'สกิลกลับมาเร็วขึ้น 12% ต่อขั้น', cost: [140, 320, 600] }, { name: 'กระปุกหมู', desc: 'เงินต่องานเพิ่ม 8% ต่อขั้น', cost: [160, 360, 680] },
     { name: 'กระเป๋าใบโต', desc: 'เริ่มกะพร้อมของสุ่ม 1 ชิ้น', cost: [250] }
   ];
+  // 40 stages: 5 chapters x 8 maps. Later chapters stack more rules and raise the goals.
+  const RULES = {
+    rush: { name: 'ลูกค้าแน่นร้าน', desc: 'งานเข้าเร็วขึ้น' }, hurry: { name: 'ลูกค้าใจร้อน', desc: 'รอได้สั้นลง' }, big: { name: 'ออเดอร์ใหญ่', desc: 'งานหลายชิ้นตั้งแต่ต้น' },
+    wax: { name: 'พื้นเพิ่งขัดเงา', desc: 'ลื่น เบรกยาก' }, strict: { name: 'หัวหน้าดุ', desc: 'ลูกค้าหนีโดนหัก 25 บาท' }, short: { name: 'กะสั้น', desc: 'มีเวลาแค่ 2:05 นาที' }
+  };
+  const CHAPTERS = ['เริ่มงานวันแรก', 'เริ่มมีลูกค้าประจำ', 'ร้านดังแล้ว', 'เทศกาลลดราคา', 'กะในตำนาน'];
+  const STAGES = [null]; { const R = Object.keys(RULES);
+    for (let c = 0; c < 5; c++) for (let i = 0; i < 8; i++) {
+      const job = i % 4, map = i >> 2, rules = []; for (let k = c * 2 + i; rules.length < [0, 1, 1, 2, 3][c]; k++) { const a = R[k % 6]; if (!rules.includes(a) && !(a === 'rush' && job === 3) && !(a === 'wax' && job === 3 && map === 1)) rules.push(a); }
+      STAGES.push({ n: STAGES.length, c, job, map, rules });
+    } }
+  // Player level from total XP.
+  const RANKS = [[1, 'มือใหม่'], [3, 'พนักงานพาร์ตไทม์'], [6, 'พนักงานประจำ'], [10, 'หัวหน้ากะ'], [15, 'ผู้จัดการร้าน'], [20, 'เจ้าของกิจการ']];
+  function levelOf(xp) { let lv = 1, need = 200, left = Math.max(0, xp || 0); while (left >= need && lv < 99) { left -= need; lv++; need = 140 + 60 * lv; } return { lv, at: Math.floor(left), need, rank: rankOf(lv) }; }
+  const rankOf = lv => RANKS.filter(r => lv >= r[0]).pop()[1];
   const gearOf = g => GEAR.map((e, i) => { const v = Array.isArray(g) ? Math.floor(g[i]) : 0; return v > 0 ? Math.min(v, e.cost.length) : 0; });
 
   // What each map letter means, per job. Shared letters first.
@@ -74,7 +89,8 @@ const Sim = (() => {
   const sorted = s => [...s].sort().join('');
 
   const cache = {};
-  function level(j, m) {
+  function level(j, m, sg) {
+    if (sg && STAGES[sg].rules.includes('wax')) { const k = j + '/' + m + 'w', L = level(j, m); return cache[k] ||= { ...L, src: { ...L.src, glide: 1 } }; }
     if (cache[j + '/' + m]) return cache[j + '/' + m];
     const job = JOBS[j], src = job.maps[m], W = src.g[0].length, H = src.g.length;
     const L = { job, src, W, H, tiles: [], st: [], at: [], pads: [], spawns: [] };
@@ -194,8 +210,8 @@ const Sim = (() => {
   }
   const HOLD = { table: 1, work: 1, stamp: 1, pump: 1, weld: 1 };
 
-  function create(j, m, mode, n, seed) {
-    const L = level(j, m), G = { j, m, mode, n, L, t: -3.5, left: MODES[mode].time, sc: [0, 0], ord: [], fl: [], ev: [], es: 0, id: 1, next: .5, streak: 0, done: 0, miss: 0, over: 0, seed: seed || 1, P: [], q: null, qT: 14, qn: 0, gf: [], gT: 9, B: [[0, 0, 0, 0], [0, 0, 0, 0]], cr: null, crT: L.src.crow || 0 };
+  function create(j, m, mode, n, seed, sg = 0) {
+    const L = level(j, m, sg), R = Object.fromEntries((sg ? STAGES[sg].rules : []).map(a => [a, 1])), G = { R, j, m, mode, n, L, t: -3.5, left: R.short ? 125 : MODES[mode].time, sc: [0, 0], ord: [], fl: [], ev: [], es: 0, id: 1, next: .5, streak: 0, done: 0, miss: 0, over: 0, seed: seed || 1, P: [], q: null, qT: 14, qn: 0, gf: [], gT: 9, B: [[0, 0, 0, 0], [0, 0, 0, 0]], cr: null, crT: L.src.crow || 0 };
     G.S = L.st.map(s => ({ s, i: s.a === 'can' ? ['c3'] : [], ph: 0, p: 0, o: 0, w: 1 }));
     return G;
   }
@@ -204,10 +220,10 @@ const Sim = (() => {
   const ev = (G, k, x, y, v) => { G.ev.push([++G.es, k, +x.toFixed(1), +y.toFixed(1), v || 0]); if (G.ev.length > 12) G.ev.shift(); };
   const mid = q => [q.s.x + q.s.w / 2, q.s.y + q.s.h / 2];
   const rate = n => [1, 1, .72, .58, .5][n] || 1;
-  function targets(n, j, m) { return [60, 150, 290].map(v => Math.round(v * (JOBS[j].maps[m].goal || 1) / rate(n) / 10) * 10); }
+  function targets(n, j, m, sg = 0) { const c = sg ? STAGES[sg].c : 0; return [60 + 25 * c, 150 + 30 * c, 290 + 35 * c].map(v => v * (sg && STAGES[sg].rules.includes('short') ? .82 : 1)).map(v => Math.round(v * (JOBS[j].maps[m].goal || 1) / rate(n) / 10) * 10); }
 
   function newOrder(G) {
-    const id = G.L.job.id, hard = Math.min(1, G.done / 8); let need;
+    const id = G.L.job.id, hard = Math.min(1, G.done / 8 + (G.R.big ? .6 : 0)); let need;
     const some = (abc, k) => sorted(Array.from({ length: k }, () => pick(G, abc)).join(''));
     if (id === 'wash') need = 'F' + some('abc', 1 + (rnd(G) < .35 + hard * .3) + (rnd(G) < hard * .35));
     if (id === 'ware') need = 'Z' + some('abcd', 1 + (rnd(G) < .4 + hard * .35)) + pick(G, '123');
@@ -216,7 +232,7 @@ const Sim = (() => {
       const c = ['t1', 'e1', 'p' + pick(G, hard > .2 ? 'rybovg' : 'rybo')].sort(() => rnd(G) - .5);
       need = c.slice(0, 1 + (rnd(G) < .55) + (rnd(G) < hard * .6)).join();
     }
-    const tot = (id === 'fix' ? 70 : 78) + (G.n === 1 ? 24 : 8) - hard * 14;
+    const tot = Math.round(((id === 'fix' ? 70 : 78) + (G.n === 1 ? 24 : 8) - hard * 14) * (G.R.hurry ? .75 : 1));
     return { id: G.id++, need, rem: tot, tot, v: 0 };
   }
   const worth = need => need.includes(',') || /^[tep]/.test(need) ? 16 + 12 * need.split(',').length : 18 + 10 * need.replace(/[^a-d]/g, '').length;
@@ -403,11 +419,11 @@ const Sim = (() => {
     // orders
     if (G.L.job.id !== 'fix' && ((G.next -= dt) <= 0 || !G.ord.length && G.next > 2 && (G.next = 2, false))) {
       if (G.ord.length < 5) { G.ord.push(newOrder(G)); ev(G, 'order', 0, 0); }
-      G.next = G.L.job.iv * rate(G.n) * (1 - Math.min(.25, G.done * .02)) * (G.done + G.ord.length < 2 ? .4 : 1);
+      G.next = G.L.job.iv * (G.R.rush ? .72 : 1) * rate(G.n) * (1 - Math.min(.25, G.done * .02)) * (G.done + G.ord.length < 2 ? .4 : 1);
     }
     for (const o of [...G.ord]) if ((o.rem -= G.B[0][2] > 0 || G.B[1][2] > 0 ? 0 : dt) <= 0) {
       G.ord = G.ord.filter(a => a !== o); G.miss++; G.streak = 0; ev(G, 'miss', G.L.W / 2, 1);
-      if (G.mode === 0) G.sc[0] = Math.max(0, G.sc[0] - 10); if (G.mode === 2) G.left = Math.max(1, G.left - 8);
+      if (G.mode === 0) G.sc[0] = Math.max(0, G.sc[0] - (G.R.strict ? 25 : 10)); if (G.mode === 2) G.left = Math.max(1, G.left - 8);
       const q = G.S.find(a => a.o === o.id); if (q) { q.o = 0; q.i = []; q.p = 0; q.w = 2; }
     }
   }
@@ -426,6 +442,6 @@ const Sim = (() => {
       c: G.cr ? [G.cr.n, r2(G.cr.t)] : 0
     };
   }
-  return { JOBS, MODES, SKILLS, ITEMS, GEAR, gearOf, level, move, newBody, target, floorNear, create, step, snapshot, targets, mover, dockOpen, process, combine, worth, HOLD };
+  return { JOBS, MODES, STAGES, RULES, CHAPTERS, levelOf, rankOf, SKILLS, ITEMS, GEAR, gearOf, level, move, newBody, target, floorNear, create, step, snapshot, targets, mover, dockOpen, process, combine, worth, HOLD };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

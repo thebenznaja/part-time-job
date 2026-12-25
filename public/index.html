@@ -19,6 +19,7 @@
     <button id="lookL" class="sq" aria-label="ตัวก่อนหน้า">‹</button><img id="face" alt=""><button id="lookR" class="sq" aria-label="ตัวถัดไป">›</button>
     <div class="grow"><label for="nick">ชื่อบนป้าย</label><input id="nick" maxlength="12" autocomplete="off"><div id="cols" class="cols"></div></div>
   </div>
+  <div id="rank" class="rank"></div>
   <div id="skill" class="skill"></div>
   <button id="solo" class="big">เล่นเครื่องนี้</button>
   <div class="online">
@@ -33,9 +34,13 @@
   <div class="top"><button id="back" class="sq" aria-label="กลับ">‹</button><h2 id="lobt">เลือกกะ</h2><button id="codeb" class="code" title="คัดลอกรหัส"></button></div>
   <div id="crew" class="crew"></div>
   <div id="blv" class="blv" role="group" aria-label="ความเก่งของบอต" hidden></div>
+  <div id="tabs" class="tabs"></div>
+  <div id="climb"><div id="sinfo" class="sinfo"></div><div id="stages"></div></div>
+  <div id="free">
   <h3>อาชีพ</h3><div id="jobs" class="jobs"></div>
   <h3>สถานที่</h3><div id="maps" class="maps"></div>
   <h3>รูปแบบ</h3><div id="modes" class="maps"></div>
+  </div>
   <h3 class="row">ร้านอุปกรณ์ <span id="bank"></span></h3><div id="shop" class="shop"></div>
   <h3>ของในกล่องของขวัญ</h3><ul id="goods" class="goods"></ul>
   <h3>ใบสอนงาน</h3><ol id="how"></ol>
@@ -55,7 +60,7 @@
 </div>
 
 <div id="count" aria-live="assertive"></div>
-<section id="end"><div class="slip"><h2 id="endt"></h2><div id="ends"></div><div id="endv"></div><dl id="endd"></dl><button id="again" class="big">กลับไปเลือกกะ</button><p id="endw" class="small">รอหัวหน้าห้อง</p></div></section>
+<section id="end"><div class="slip"><h2 id="endt"></h2><div id="ends"></div><div id="endv"></div><dl id="endd"></dl><div id="endx" class="rank"></div><button id="next" class="big"></button><button id="again" class="big">กลับไปเลือกกะ</button><p id="endw" class="small">รอหัวหน้าห้อง</p></div></section>
 <div id="toast" role="status"></div>
 
 <script src="vendor/three.min.js"></script>
