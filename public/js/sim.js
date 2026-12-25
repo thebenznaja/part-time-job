@@ -100,7 +100,23 @@ const Sim = (() => {
           '#abc#SSS##KTT##', '#.............#', '#.............#', '#.............#', '#.==.......==.#', '#.==.......==.#', 'G.............O', 'G.............1', 'T....TT..TT...2', 'O.............3', '##X##WW#R##TT##'] },
         { name: 'ก๋วยเตี๋ยวส่งทั่วเมือง', goal: .95, vs: '4,0,S 0,4,G', pat: 1.5, twist: 'ประคองชามขี่มอไซค์ส่ง 6 จุดทั่วเมือง ระวังรถที่แยกกับรถไฟ', shop: [
           '#abc#SS##K##', '#..........#', 'G..........#', 'G...TT......', '#...........', '1..........#', '2..........#', '3..........#', '#XWW#R##TT##'] }] }
+    ,{ id: 'farm', name: 'ฟาร์มส่งครัว', tag: 'ปลูกผัก เลี้ยงสัตว์ ตกปลา ส่งวัตถุดิบเข้าครัว', color: '#7cc04a', iv: 16,
+      steps: ['กดทำงานค้างที่แปลงเพื่อพรวนดิน แล้วหยอดเมล็ด หนึ่งเมล็ดเก็บได้ 2 ครั้ง', 'โยกปั๊มน้ำครั้งเดียว รดทุกแปลงที่ปลูกแล้วพร้อมกัน นัดเพื่อนปลูกให้ครบก่อน', 'ให้อาหารไก่และวัวเพื่อเก็บไข่กับนม บางแมพมีบ่อให้ตกปลา', 'ถือลังไปเก็บของให้ครบตามเมนู ล้างที่อ่างล้างผัก แล้วส่งเข้าครัว'],
+      show: [['ja', 'jb', 'jc'], ['va', 'vb', 'vc'], ['h0', 've', 'vm', 'vf'], ['Habe', 'Labe']],
+      maps: [
+        { name: 'ไร่หลังครัว', goal: 1.25, vs: '9,0,G 14,3,W 0,3,N', twist: 'ปั๊มเดียวรดทั้งไร่ ระวังนกมาจิกผักสุก', crow: 24, scene: 'farm', g: [
+          '##abc##K##GG#O#', '#.............#', 'f..PP.....PP..T', '#......W......T', 'N.............T', 'N..PP.....PP..T', '#.............#', '##X##TTTT##TO##'] },
+        { name: 'ฟาร์มริมคลอง', goal: .6, pat: 1.3, vs: '13,0,G 14,2,F 0,7,W', twist: 'ปลูกฝั่งซ้าย ตกปลาและส่งครัวฝั่งขวา ข้ามด้วยแพ', scene: 'river',
+          movers: [{ x: 5, y: 2, w: 2, h: 2, dx: 3, per: 9, ph: 0 }, { x: 5, y: 5, w: 2, h: 2, dx: 3, per: 9, ph: .5 }], g: [
+          '#abc#     #GG##', 'K...#     T...O', 'W....     ....#', 'P....     ....F', 'P....     ....F', 'P....     ....T', 'P....     ....O', '#...T     T...X', '#TPP#     #KT##'] },
+        { name: 'ไร่ขั้นบันได', goal: .95, vs: '7,0,W 4,10,G 7,10,G 0,9,M', twist: 'ปลูกบนเนิน เลี้ยงวัวและล้างผักด้านล่าง โยนลงมาก็ได้', up: 4, scene: 'terrace', g: [
+          '#abc#TT##W#TT##', '#.............#', '#.PP..PP..PP..#', '#.............#', '#....==.......#', '#....==.......#', 'f.............O', 'M.............#', 'M....TT..K....O', '#.............#', '##X##GG##TT####'] },
+        { name: 'ส่งผักสดทั่วเมือง', goal: .9, vs: '9,0,G 0,6,N 0,1,W', pat: 1.5, twist: 'เก็บจากไร่แล้วขี่มอไซค์ส่งครัว 6 จุดทั่วเมือง ระวังรถที่แยกกับรถไฟ', shop: [
+          '#abc#K#GG#T#', '#..........#', 'f.PP..PP...#', 'N...........', 'N...........', 'W.PP..PP...#', '#..........#', 'X..........#', '##TT##TT####'] }] }
   ];
+  // What the kitchen cooks: a tomato, b carrot, c corn, e egg, f fish, m milk. A map only gets dishes it can grow.
+  const DISH = { a: 'ซุปมะเขือเทศ', b: 'แครอทย่าง', c: 'ข้าวโพดปิ้ง', e: 'ไข่ดาว', f: 'ปลาเผา', m: 'นมอุ่น', ab: 'สลัดผัก', ac: 'ซัลซาข้าวโพด', bc: 'ผัดผักรวม', ae: 'ไข่เจียวมะเขือเทศ', be: 'ไข่ม้วนแครอท', ce: 'ไข่คนข้าวโพด', am: 'ซุปครีมมะเขือเทศ', bm: 'ซุปครีมแครอท', cm: 'ซุปข้าวโพด', af: 'ต้มยำปลา', bf: 'ปลานึ่งแครอท', cf: 'ทอดมันปลาข้าวโพด',
+    abc: 'สลัดชาวไร่', abe: 'ไข่กระทะ', bce: 'ไข่ตุ๋นผักรวม', ace: 'ไข่ยัดไส้', abm: 'สตูผัก', bcm: 'ผักอบครีม', acm: 'พาสต้าครีม', abf: 'ปลาราดซอส', bcf: 'ปลาย่างผักรวม', acf: 'แกงปลา' };
   // The city: every delivery shop (12 x 9) sits on its west side. ':' streets, '%' blocks (drawn by the renderer), six addresses.
   // Cars and trains keep to columns 21-22 and 31-32, which can only be crossed on the three streets.
   const CITY = (() => { const all = ':'.repeat(30), walk = '.........%%........%%.........', bl = '::%%%%%%:%%:%%%%%%:%%:%%%%%%::', put = (r, x, c) => r.slice(0, x) + c + r.slice(x + 1), no = '%'.repeat(30);
@@ -138,18 +154,18 @@ const Sim = (() => {
     { name: 'นาฬิกาข้อมือ', desc: 'สกิลกลับมาเร็วขึ้น 12% ต่อขั้น', cost: [140, 320, 600] }, { name: 'กระปุกหมู', desc: 'เงินต่องานเพิ่ม 8% ต่อขั้น', cost: [160, 360, 680] },
     { name: 'กระเป๋าใบโต', desc: 'เริ่มกะพร้อมของสุ่ม 1 ชิ้น', cost: [250] }
   ];
-  // 88 stages: 7 mixed chapters x 8 maps, then one chapter each for the pet salon, pizza, bubble tea and noodles. Even chapters use the stairs, door and motorbike maps; later ones stack more rules and raise the goals.
+  // 96 stages: 7 mixed chapters x 8 maps, then one chapter each for the pet salon, pizza, bubble tea, noodles and the farm. Even chapters use the stairs, door and motorbike maps; later ones stack more rules and raise the goals.
   const RULES = {
     rush: { name: 'ลูกค้าแน่นร้าน', desc: 'งานเข้าเร็วขึ้น' }, hurry: { name: 'ลูกค้าใจร้อน', desc: 'รอได้สั้นลง' }, big: { name: 'ออเดอร์ใหญ่', desc: 'งานหลายชิ้นตั้งแต่ต้น' },
     wax: { name: 'พื้นเพิ่งขัดเงา', desc: 'ลื่น เบรกยาก' }, strict: { name: 'หัวหน้าดุ', desc: 'ลูกค้าหนีโดนหัก 25 บาท' }, short: { name: 'กะสั้น', desc: 'มีเวลาแค่ 2:05 นาที' }
   };
-  const CHAPTERS = ['เริ่มงานวันแรก', 'ขยายสาขา', 'มีลูกค้าประจำ', 'ส่งไกลถึงบ้าน', 'ร้านดังแล้ว', 'เทศกาลลดราคา', 'กะในตำนาน', 'เพื่อนซี้สี่ขา', 'พิซซ่าถึงหน้าบ้าน', 'ชานมแก้วโปรด', 'ก๋วยเตี๋ยวเจ้าดัง'];
+  const CHAPTERS = ['เริ่มงานวันแรก', 'ขยายสาขา', 'มีลูกค้าประจำ', 'ส่งไกลถึงบ้าน', 'ร้านดังแล้ว', 'เทศกาลลดราคา', 'กะในตำนาน', 'เพื่อนซี้สี่ขา', 'พิซซ่าถึงหน้าบ้าน', 'ชานมแก้วโปรด', 'ก๋วยเตี๋ยวเจ้าดัง', 'จากไร่สู่ครัว'];
   const STAGES = [null]; { const R = Object.keys(RULES);
     for (let c = 0; c < 7; c++) for (let i = 0; i < 8; i++) {
       const job = i % 4, map = c === 6 ? [2, 3, 3, 2, 1, 2, 2, 3][i] : (c % 2) * 2 + (i >> 2), rules = []; for (let k = c * 2 + i; rules.length < [0, 0, 1, 1, 2, 2, 3][c]; k++) { const a = R[k % 6]; if (!rules.includes(a) && !(a === 'rush' && job === 3) && !(a === 'wax' && job === 3 && map === 1)) rules.push(a); }
       STAGES.push({ n: STAGES.length, c, d: [0, .3, 1, 1.5, 2.4, 3, 4][c], job, map, rules });
     }
-    for (let c = 7; c < 11; c++) for (let i = 0; i < 8; i++) STAGES.push({ n: STAGES.length, c, d: [.4, .8, 1.2, 1.6, 2, 2.4, 2.8, 3.2][i], job: c - 3, map: i % 4, rules: [[], [], ['rush'], ['hurry'], ['strict', 'rush'], ['short'], ['hurry', 'strict'], ['rush', 'short']][i] }); }
+    for (let c = 7; c < 12; c++) for (let i = 0; i < 8; i++) STAGES.push({ n: STAGES.length, c, d: [.4, .8, 1.2, 1.6, 2, 2.4, 2.8, 3.2][i], job: c - 3, map: i % 4, rules: [[], [], ['rush'], ['hurry'], ['strict', 'rush'], ['short'], ['hurry', 'strict'], ['rush', 'short']][i] }); }
   // Things that happen in the middle of a shift (from chapter 2 and in free play).
   const EVENTS = [{ name: 'ไฟดับ', desc: 'เห็นแค่รอบตัว', t: 10 }, { name: 'ฝนสาด พื้นลื่น', desc: 'เดินระวังหน่อย', t: 12 }, { name: 'ลูกค้า VIP', desc: 'ใบสั่งสีทอง ได้เงิน 2.5 เท่า', t: 4 }, { name: 'ชั่วโมงทอง', desc: 'ทุกงานได้เงิน 1.5 เท่า', t: 15 }];
   // The last stage of each chapter: the owner walks the shop and has to be won over with special orders.
@@ -176,6 +192,7 @@ const Sim = (() => {
     pizza: { d: ['src', 'd0'], a: ['src', 'qa'], b: ['src', 'qb'], c: ['src', 'qc'], V: ['oven'] },
     boba: { k: ['src', 'C'], p: ['src', 'o0'], j: ['src', 'o2'], a: ['tea', 'a'], b: ['tea', 'b'], c: ['tea', 'c'], S: ['pot'] },
     noodle: { a: ['src', 'Na0'], b: ['src', 'Nb0'], c: ['src', 'Nc0'], 1: ['src', 'G1'], 2: ['src', 'G2'], 3: ['src', 'G3'], S: ['pot'], K: ['rack'], R: ['ret'], W: ['sink'] },
+    farm: { a: ['src', 'ja'], b: ['src', 'jb'], c: ['src', 'jc'], f: ['src', 'h0'], K: ['src', 'H'], P: ['bed'], W: ['well'], N: ['nest'], M: ['cow'], F: ['pond'] },
     fix: { a: ['src', 't0'], e: ['src', 'e0'], r: ['src', 'pr'], y: ['src', 'py'], b: ['src', 'pb'], U: ['pump'], N: ['weld'], 1: ['bay', '1'], 2: ['bay', '2'], 3: ['bay', '3'] }
   };
   const BELT = { '>': [1, 0], '<': [-1, 0], '^': [0, -1], v: [0, 1] };
@@ -205,6 +222,7 @@ const Sim = (() => {
       }
       L.tiles.push({ k, b, up: y < (src.up || 0) ? 1 : 0, hid: ch === '%' }); L.at.push(s);
     }
+    if (job.id === 'farm') { const has = L.st.map(s => s.k === 'src' && s.a[0] === 'j' ? s.a[1] : { nest: 'e', cow: 'm', pond: 'f' }[s.k]); L.menu = Object.keys(DISH).filter(d => [...d].every(c => has.includes(c))); }
     L.to = L.pads.map(q => L.pads.findIndex(o => o[2] === { '(': ')', ')': '(', '[': ']', ']': '[' }[q[2]]));
     const [cx, cy] = src.spawn || [W / 2, H / 2], open = [];
     L.tiles.forEach((t, i) => { if (t.k === 'floor') { const x = i % W + .5, y = (i / W | 0) + .5; open.push([Math.abs(x - cx) * .8 + Math.abs(y - cy) + (src.up && y < src.up + 2 ? 9 : 0), x, y]); } });
@@ -325,6 +343,8 @@ const Sim = (() => {
     if (a[0] === 'q' && b[0] === 'y') [a, b] = [b, a];                      // topping on a pizza base
     if (a[0] === 'y' && b[0] === 'q') return a.length < 4 ? 'y' + sorted(a.slice(1) + b[1]) : null;
     if (a[0] === 'o' && b[0] === 'C') [a, b] = [b, a];                      // pearls (1) or jelly (2) in a cup of tea
+    if (a[0] === 'v' && b[0] === 'H') [a, b] = [b, a];                      // produce in a crate
+    if (a[0] === 'H' && b[0] === 'v') return a.length < 4 && !a.includes(b[1]) ? 'H' + sorted(a.slice(1) + b[1]) : null;   // no dish needs two of a kind
     if (/^C.0$/.test(a) && (b === 'o1' || b === 'o2')) return a.slice(0, 2) + b[1];
     if (b[0] === 'U') [a, b] = [b, a];                                      // boiled noodles, then one topping, in a bowl
     if (a === 'U1' && /^N.1$/.test(b)) return 'U' + b[1] + '0';
@@ -341,6 +361,7 @@ const Sim = (() => {
       if (job.id === 'pet' && c[0] === 'm' && c[2] === '2') return ['m' + c[1] + '3', 1.7];
       if (job.id === 'pizza' && c === 'd0') return ['y', 1.5];
       if (job.id === 'boba' && /^C.\d$/.test(c)) return ['E' + c.slice(1), 1.2];
+      if (job.id === 'farm' && c[0] === 'H' && c.length > 1) return ['L' + c.slice(1), 1.3];
       if (job.id === 'noodle' && /^U.[1-3]$/.test(c)) return ['S' + c.slice(1), 1.2];
     }
     if (s.k === 'stamp' && c[0] === 'J') return ['Z' + c.slice(1) + s.a, .7];
@@ -352,7 +373,9 @@ const Sim = (() => {
   }
   const HOLD = { table: 1, work: 1, tub: 1, stamp: 1, pump: 1, weld: 1, sink: 1 };
   // Machines that run on their own once loaded: ph 0 empty or loading, 1 running, 2 finished (and p counts towards spoiling).
-  const AUTO = { washer: 1, dryer: 1, blow: 1, oven: 1, pot: 1 };
+  const AUTO = { washer: 1, dryer: 1, blow: 1, oven: 1, pot: 1, nest: 1, cow: 1 };
+  // Farm beds: ph 0 grass, 1 dug, 2 planted and dry, 3 growing, 4 ripe (two pickings), 5 rotten.
+  const RIPE = { plot: 3, bed: 4 };
   const isBowl = c => c[0] === 'U' || c[0] === 'S', BOWLS = [3, 3, 4, 5, 6];
 
   function create(j, m, mode, n, seed, sg = 0) {
@@ -378,6 +401,7 @@ const Sim = (() => {
     if (id === 'pizza') need = 'z' + some('abc', 1 + (rnd(G) < .45 + hard * .3) + (rnd(G) < hard * .4));
     if (id === 'boba') need = 'E' + pick(G, 'abc') + (rnd(G) < .3 - hard * .25 ? '0' : rnd(G) < .6 ? '1' : '2');
     if (id === 'noodle') need = 'S' + pick(G, 'abc') + pick(G, '123');
+    if (id === 'farm') { const k = 1 + (rnd(G) < .4 + hard * .3) + (rnd(G) < hard * .35); need = 'L' + pick(G, G.L.menu.filter(d => d.length === k)); }
     if (id === 'fix') {
       const c = ['t1', 'e1', 'p' + pick(G, hard > .2 ? 'rybovg' : 'rybo')].sort(() => rnd(G) - .5);
       need = c.slice(0, 1 + (rnd(G) < .55) + (rnd(G) < hard * .6)).join();
@@ -385,7 +409,7 @@ const Sim = (() => {
     const tot = Math.round(((id === 'fix' ? 70 : 78) + (G.n === 1 ? 24 : 8) - hard * 14) * (G.R.hurry ? .75 : 1) * (G.L.src.pat || 1));
     return { id: G.id++, need, rem: tot, tot, v: G.L.src.city && !G.L.src.homes ? 1 + Math.floor(rnd(G) * 6) : 0 };   // v: car bay, or address in the city
   }
-  const worth = need => need[0] === 'S' ? 40 : need[0] === 'E' ? need[2] === '0' ? 26 : 34 : need[0] === 'n' ? need[2] === '0' ? 28 : 36 : need.includes(',') || /^[tep]/.test(need) ? 16 + 12 * need.split(',').length : 18 + 10 * need.replace(/[^a-d]/g, '').length;
+  const worth = need => need[0] === 'L' ? 18 + 10 * (need.length - 1) : need[0] === 'S' ? 40 : need[0] === 'E' ? need[2] === '0' ? 26 : 34 : need[0] === 'n' ? need[2] === '0' ? 28 : 36 : need.includes(',') || /^[tep]/.test(need) ? 16 + 12 * need.split(',').length : 18 + 10 * need.replace(/[^a-d]/g, '').length;
   const crew = (G, p) => G.B[G.mode === 1 ? p.team : 0];         // timers: [fast work, fast feet, patience frozen, double pay, stuck in glue]
   // Skill of character 4: push the held item one step along.
   function advance(G, c) {
@@ -397,12 +421,13 @@ const Sim = (() => {
     if (id === 'pizza') { if (c === 'd0') return 'y'; if (c[0] === 'y' && c.length > 1) return 'z' + c.slice(1); }
     if (id === 'boba') { if (c === 'o0') return 'o1'; if (/^C.\d$/.test(c)) return 'E' + c.slice(1); }
     if (id === 'noodle') { if (/^N.0$/.test(c)) return c.slice(0, 2) + '1'; if (c === 'U0') return 'U1'; if (/^U.[1-3]$/.test(c)) return 'S' + c.slice(1); }
+    if (id === 'farm') { if (c[0] === 'j') return 'v' + c[1]; if (c[0] === 'H' && c.length > 1) return 'L' + c.slice(1); }
     if (id === 'fix' && (c === 't0' || c === 'e0')) return c[0] + '1';
     return null;
   }
   function skill(G, p) {
     if (p.cd > 0) return ev(G, 'no', p.x, p.y); const k = p.lk, T = crew(G, p); let ok = true;
-    if (k === 0) { ok = false; for (const q of G.S) { if (AUTO[q.s.k] && q.ph === 1 || q.s.k === 'plot' && q.ph === 2) { q.p = Math.min(1, q.p + .5); ok = true; } const r = HOLD[q.s.k] && process(G.L.job, q.s, q.i[0]); if (r) { q.i = [r[0]]; q.p = 0; ok = true; ev(G, 'done', ...mid(q)); } } }
+    if (k === 0) { ok = false; for (const q of G.S) { if (AUTO[q.s.k] && q.ph === 1 || RIPE[q.s.k] && q.ph === RIPE[q.s.k] - 1) { q.p = Math.min(1, q.p + .5); ok = true; } const r = HOLD[q.s.k] && process(G.L.job, q.s, q.i[0]); if (r) { q.i = [r[0]]; q.p = 0; ok = true; ev(G, 'done', ...mid(q)); } } }
     if (k === 1) p.fast = 6;
     if (k === 2) { ok = G.ord.length > 0; G.ord.forEach(o => { o.rem = Math.min(o.tot, o.rem + 18); }); if (G.cr) { G.cr = null; G.crT = G.L.src.crow; } }
     if (k === 3) T[0] = 8;
@@ -474,6 +499,11 @@ const Sim = (() => {
       if (!q.ph && !q.i.length && (c === 'o0' || /^N.0$/.test(c))) { q.i = [c]; q.ph = 1; q.p = 0; return null; }
       const r = q.ph === 2 && combine(c, q.i[0]); if (!r) return; q.i.pop(); if (!q.i.length) q.ph = q.p = 0; return r;   // scoop straight into a cup or bowl
     }
+    if (k === 'nest' || k === 'cow') { if (c === 'h0' && !q.ph && !q.i.length) { q.i = [c]; q.ph = 1; q.p = 0; return null; } }
+    if (k === 'bed' && c[0] === 'j') { if (q.ph !== 1) return; q.ph = 2; q.p = 0; q.i = [c[1]]; return null; }
+    if (k === 'bed' && q.ph === 4 || (k === 'nest' || k === 'cow') && q.ph === 2 || k === 'pond') {               // straight into the crate
+      const r = c[0] === 'H' && q.i.length && combine(c, q.i[0]); if (!r) return; q.i.pop(); if (!q.i.length) q.ph = q.p = 0; return r;
+    }
     if (k === 'tea') return c === 'C' ? 'C' + q.s.a + '0' : undefined;
     if (k === 'rack') { if (c === 'U1') { q.i.push(c); return null; } const r = q.i.length && combine(c, 'U1'); if (!r) return; q.i.pop(); return r; }
     if (k === 'ret') { if (c !== 'U0') return; q.i.push(c); return null; }
@@ -508,6 +538,7 @@ const Sim = (() => {
       if (k === 'src') got = s.a;
       else if (HOLD[k] && q.i.length) { got = q.i.pop(); q.p = 0; }
       else if (AUTO[k] && q.ph !== 1 && q.i.length) { got = q.i.pop(); if (!q.i.length) q.ph = q.p = 0; }
+      else if ((k === 'bed' && q.ph === 4 || k === 'pond') && q.i.length) { got = q.i.pop(); if (!q.i.length) q.ph = q.p = 0; }
       else if ((k === 'rack' || k === 'ret') && q.i.length) got = q.i.pop();
       else if (k === 'plot' && q.ph > 2) { got = q.ph === 3 ? 'f' + q.i[0] : 'xx'; q.ph = q.p = 0; q.i = []; }
     }
@@ -522,11 +553,19 @@ const Sim = (() => {
     } else if ((s.k === 'washer' || s.k === 'dryer') && !q.ph && q.i.length) { q.ph = 1; q.p = 0; ev(G, 'start', ...mid(q)); }
     else if (s.k === 'plot' && q.ph === 1 && p.h && p.h[0] === 'c' && p.h !== 'c0') {
       q.p += dt / .7; if (q.p >= 1) { q.ph = 2; q.p = 0; p.h = 'c' + (p.h[1] - 1); ev(G, 'water', ...mid(q)); }
+    } else if (s.k === 'bed' && (q.ph === 0 || q.ph === 5)) {
+      if (q.ph) { q.ph = q.p = 0; q.i = []; } q.p += dt / .8; if (q.p >= 1) { q.ph = 1; q.p = 0; ev(G, 'dig', ...mid(q)); }
+    } else if (s.k === 'well') {
+      const dry = G.S.filter(b => b.s.k === 'bed' && b.ph === 2); if (!dry.length) return;
+      q.p += dt / 1.5; if (q.p >= 1) { q.p = 0; soak(dry); ev(G, 'rain', ...mid(q)); }
+    } else if (s.k === 'pond' && !q.i.length) {
+      q.p += dt / 2.2; if (q.p >= 1) { q.p = 0; q.i = ['vf']; ev(G, 'fish', ...mid(q)); }
     } else if (s.k === 'bay' && q.o && q.i.length && q.i.every(c => c[0] === '!')) {
       q.p += dt / 1.3; const o = G.ord.find(a => a.id === q.o);
       if (q.p >= 1 && o) { pay(G, o, p, ...mid(q)); q.i = []; q.o = 0; q.p = 0; q.w = 2; }
     }
   }
+  const soak = beds => beds.forEach(b => { b.ph = 3; b.p = 0; });
   function lose(G, c, x, y) {
     ev(G, 'splash', x, y);
     if (c[0] !== 'c') return;                                   // watering cans always come back
@@ -621,6 +660,12 @@ const Sim = (() => {
         if (q.ph === 2 && (q.p += dt / 8) >= 1) { q.ph = 3; q.p = 0; ev(G, 'ding', ...mid(q)); }
         else if (q.ph === 3 && (q.p += dt / 18) >= 1) { q.ph = 4; q.p = 0; ev(G, 'bad', ...mid(q)); }
       }
+      if ((k === 'nest' || k === 'cow') && q.ph === 1 && (q.p += dt / (k === 'cow' ? 8 : 7)) >= 1) { q.i = Array(2).fill(k === 'cow' ? 'vm' : 've'); q.ph = 2; q.p = 0; ev(G, 'ding', ...mid(q)); }
+      if (k === 'bed') {
+        if (q.ph === 2 && G.v && G.v.k === 1) soak([q]);                                                          // real rain does the watering
+        if (q.ph === 3 && (q.p += dt / 9) >= 1) { q.ph = 4; q.p = 0; q.i = Array(2).fill('v' + q.i[0]); ev(G, 'ding', ...mid(q)); }
+        else if (q.ph === 4 && (q.p += dt / 28) >= 1) { q.ph = 5; q.p = 0; q.i = []; ev(G, 'bad', ...mid(q)); }
+      }
       if (k === 'bay' && !q.o && (q.w -= dt) <= 0) { const o = newOrder(G); o.v = +q.s.a; G.ord.push(o); q.o = o.id; q.i = o.need.split(','); q.p = 0; ev(G, 'order', ...mid(q)); }
     }
     // bowls: whatever is no longer in the shop (served, dropped in the water) comes back dirty a little later
@@ -633,10 +678,10 @@ const Sim = (() => {
       if (G.cr) {
         const q = G.S[G.cr.n], [x, y] = mid(q); G.cr.t += dt;
         if (G.cr.t > .8 && G.P.some(p => p && !p.off && Math.hypot(p.x - x, p.y - y) < 1.35)) { ev(G, 'shoo', x, y); G.cr = null; }
-        else if (q.ph < 2 || q.ph > 3) G.cr = null;
+        else if (q.ph !== RIPE[q.s.k] && q.ph !== RIPE[q.s.k] - 1) G.cr = null;
         else if (G.cr.t > 5.5) { q.ph = 0; q.p = 0; q.i = []; G.cr = null; ev(G, 'bad', x, y); }
         if (!G.cr) G.crT = G.L.src.crow * (.8 + rnd(G) * .5);
-      } else if ((G.crT -= dt) <= 0) { const a = G.S.filter(q => q.s.k === 'plot' && (q.ph === 3 || q.ph === 2 && q.p > .4)); if (a.length) { G.cr = { n: pick(G, a).s.n, t: 0 }; ev(G, 'crow', 0, 0); } else G.crT = 2; }
+      } else if ((G.crT -= dt) <= 0) { const a = G.S.filter(q => { const r = RIPE[q.s.k]; return r && (q.ph === r || q.ph === r - 1 && q.p > .4); }); if (a.length) { G.cr = { n: pick(G, a).s.n, t: 0 }; ev(G, 'crow', 0, 0); } else G.crT = 2; }
     }
     // bonus quest: 0 = finish n jobs in time, 1 = finish one while it is still fresh
     if (G.mode !== 1) {
@@ -679,6 +724,6 @@ const Sim = (() => {
       c: G.cr ? [G.cr.n, r2(G.cr.t)] : 0
     };
   }
-  return { PLACES, AUTO, EVENTS, isBoss, boss, HATS, RIDES, daily, JOBS, MODES, STAGES, RULES, CHAPTERS, levelOf, rankOf, SKILLS, ITEMS, GEAR, gearOf, level, move, newBody, jolt, STUN, target, floorNear, create, step, snapshot, targets, mover, height, conn, car, trainNear, riding: onBike, dockOpen, process, combine, worth, HOLD };
+  return { DISH, PLACES, AUTO, EVENTS, isBoss, boss, HATS, RIDES, daily, JOBS, MODES, STAGES, RULES, CHAPTERS, levelOf, rankOf, SKILLS, ITEMS, GEAR, gearOf, level, move, newBody, jolt, STUN, target, floorNear, create, step, snapshot, targets, mover, height, conn, car, trainNear, riding: onBike, dockOpen, process, combine, worth, HOLD };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

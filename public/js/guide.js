@@ -5,8 +5,9 @@ const Guide = (() => {
   const CL = { a: 'เสื้อขาว', b: 'ถุงเท้าชมพู', c: 'ผ้าขนหนูฟ้า' }, FL = { a: 'ทิวลิปแดง', b: 'ทานตะวัน', c: 'ลาเวนเดอร์' }, GD = { a: 'โคมไฟ', b: 'หุ่นยนต์', c: 'หนังสือ', d: 'แก้ว' }, PT = { r: 'สีแดง', y: 'สีเหลือง', b: 'สีน้ำเงิน', o: 'สีส้ม', v: 'สีม่วง', g: 'สีเขียว' }, TR = { 1: 'แดง', 2: 'ฟ้า', 3: 'เขียว' };
   const PN = { a: 'น้องหมา', b: 'น้องแมว', c: 'น้องต่าย' };
   const PZ = { a: 'ไส้กรอก', b: 'เห็ด', c: 'สับปะรด' }, TEA = { a: 'ชาไทย', b: 'ชาเขียว', c: 'ชาเผือก' }, ND = { a: 'เส้นเล็ก', b: 'บะหมี่', c: 'บะหมี่หยก' }, NT = { 1: 'ลูกชิ้น', 2: 'หมูแดง', 3: 'ไข่ต้ม' };
+  const VG = { a: 'มะเขือเทศ', b: 'แครอท', c: 'ข้าวโพด', e: 'ไข่', f: 'ปลา', m: 'นม' };
   const MIX = { o: 'ry', v: 'rb', g: 'yb' };
-  const STEPS = { wash: ['หยิบผ้า', 'ซัก', 'อบ', 'พับ', 'ส่ง'], ware: ['ใส่กล่อง', 'ปิดเทป', 'ตีตรา', 'ขึ้นรถ'], bloom: ['ปลูก', 'รดน้ำ', 'เก็บ', 'ห่อ', 'ส่ง'], pet: ['รับน้อง', 'อาบ', 'เป่า', 'ตัดขน', 'ผูกโบว์', 'ส่ง'], pizza: ['นวดแป้ง', 'ใส่หน้า', 'อบ', 'ส่ง'], boba: ['ต้มไข่มุก', 'กดชา', 'ใส่ท็อปปิ้ง', 'ซีลฝา', 'ส่ง'], noodle: ['ลวกเส้น', 'ใส่เครื่อง', 'ตักซุป', 'เสิร์ฟ', 'ล้างชาม'], fix: ['หาของ', 'แปรรูป', 'ใส่รถ', 'ขันน็อต'] };
+  const STEPS = { wash: ['หยิบผ้า', 'ซัก', 'อบ', 'พับ', 'ส่ง'], ware: ['ใส่กล่อง', 'ปิดเทป', 'ตีตรา', 'ขึ้นรถ'], bloom: ['ปลูก', 'รดน้ำ', 'เก็บ', 'ห่อ', 'ส่ง'], pet: ['รับน้อง', 'อาบ', 'เป่า', 'ตัดขน', 'ผูกโบว์', 'ส่ง'], pizza: ['นวดแป้ง', 'ใส่หน้า', 'อบ', 'ส่ง'], boba: ['ต้มไข่มุก', 'กดชา', 'ใส่ท็อปปิ้ง', 'ซีลฝา', 'ส่ง'], noodle: ['ลวกเส้น', 'ใส่เครื่อง', 'ตักซุป', 'เสิร์ฟ', 'ล้างชาม'], farm: ['พรวนดิน', 'ปลูก', 'รดน้ำ', 'เก็บใส่ลัง', 'ล้าง', 'ส่งครัว'], fix: ['หาของ', 'แปรรูป', 'ใส่รถ', 'ขันน็อต'] };
   const without = (a, b) => { a = [...a]; for (const c of b) { const i = a.indexOf(c); if (i < 0) return null; a.splice(i, 1); } return a.join(''); };   // a minus b, or null if b is not inside a
 
   function field(L, x, y) {
@@ -199,6 +200,47 @@ const Guide = (() => {
       if (open.length && free) return go(src('N' + open[0][1][1] + '0'), 'หยิบ' + ND[open[0][1][1]], 0, 'N' + open[0][1][1] + '0', 'g', open[0]);
       return wait(orders.length ? 'รอเส้นสุก' : 'รอลูกค้าคนต่อไป', 0, near(q => q.ph === 1));
     }
+    if (job === 'farm') {
+      if (st.c && st.c[1] > .5 && !(h && h[0] === 'L')) return go(Q[st.c[0]], 'นกมาแล้ว วิ่งเข้าไปไล่', 3, 'crow', '');
+      const fits = (c, n) => c[0] === 'L' ? c === n : without(n.slice(1), c.slice(1)) !== null, crates = others().filter(c => c[0] === 'H' || c[0] === 'L').sort((a, b) => b.length - a.length || (b[0] > a[0] ? 1 : -1)), open = unmet(crates, fits);
+      // the order a crate is for, worked out the same way whether it is in our hands or parked on a table
+      const plan = c => { const rest = [...crates], i = h ? -1 : rest.indexOf(c); if (i >= 0) rest.splice(i, 1); return unmet(rest, fits).find(o => fits(c, o[1])) || orders.find(o => fits(c, o[1])); }, lack = (c, o) => without(o[1].slice(1), c.slice(1)), dish = o => S0.DISH[o[1].slice(1)] || '';
+      const bed = f => kind('bed', f), dry = Q.filter(q => q.s.k === 'bed' && q.ph === 2).length, sink = kind('work', q => !q.i.length), table = kind('table', q => !q.i.length && far(q) < 60);
+      const got = c => near(q => q.i[0] === 'v' + c), home = { e: 'nest', m: 'cow' };     // produce that can go straight into a crate
+      // go picking once everything for one dish is ready, or before something rots
+      const full = open.find(o => [...o[1].slice(1)].every(got)), old = open.find(o => [...o[1].slice(1)].some(c => bed(q => q.ph === 4 && q.p > .5 && q.i[0] === 'v' + c)));
+      if (h) {
+        if (h[0] === 'L') { const o = orders.find(o => o[1] === h); return o ? give(o, 'ส่งเข้าครัว ทำ' + dish(o), 5) : trash('ไม่มีใครสั่งลังนี้แล้ว ทิ้งได้'); }
+        if (h[0] === 'j') return go(bed(q => q.ph === 1), 'หยอดเมล็ด' + VG[h[1]] + 'ลงแปลง', 1, h) || go(src(h), 'ไม่มีแปลงว่าง เก็บเมล็ดคืน', 1, h);
+        if (h === 'h0') return go(near(q => (q.s.k === 'nest' || q.s.k === 'cow') && !q.ph && !q.i.length), 'ให้อาหารสัตว์', 1, h) || go(src(h), 'สัตว์อิ่มแล้ว เก็บอาหารคืน', 1, h);
+        if (h[0] === 'v') { const q = kind('table', q => q.i[0]?.[0] === 'H' && orders.some(o => fits(q.i[0] + h[1], o[1]))); return go(q, 'ใส่' + VG[h[1]] + 'ลงลัง', 3, h) || (table || !orders.length ? park('วาง' + VG[h[1]] + 'พักไว้', 3) : trash()); }
+        if (h[0] !== 'H') return trash();
+        const o = h === 'H' ? full || old || plan(h) : plan(h); if (!o) return orders.length ? trash('ของในลังไม่ตรงเมนู ทิ้งได้') : park('วางลังพักไว้', 3);
+        const r = lack(h, o); if (!r) return go(sink, 'วางลังที่อ่างล้างผัก', 4, h, 'g', o) || park('อ่างไม่ว่าง วางพักก่อน', 4);
+        const q = near(q => [...r].some(c => q.i[0] === 'v' + c)); return q ? go(q, 'เก็บ' + VG[q.i[0][1]] + 'ใส่ลัง', 3, q.i[0], 'g', o) : h === 'H' ? go(src('H'), 'ของยังไม่พร้อม เก็บลังคืน', 3, h) : park('ของยังไม่ครบ วางลังพักไว้', 3);
+      }
+      if (busy) return go(busy, 'กดทำงานค้างไว้เพื่อล้างผัก', 4, busy.i[0], 'w');
+      let q = kind('work', q => q.i[0]?.[0] === 'L'); if (q) return go(q, 'ยกลังที่ล้างเสร็จ', 4, q.i[0]);
+      q = pick(c => c[0] === 'L' && orders.some(o => o[1] === c), 'ยกลังที่พักไว้', 5); if (q) return q;
+      q = pick(c => c[0] === 'H' && (o => o && (r => r ? [...r].some(got) : sink)(lack(c, o)))(plan(c)), 'ยกลังที่พักไว้', 3); if (q) return q;
+      if (full || old && table) return go(src('H'), 'หยิบลังเปล่าไปเก็บของ', 3, 'H', 'g', full || old);
+      if (table) { q = st.f.find(f => f[4] < 0 && f[3][0] === 'v' && F.D[Math.floor(f[2]) * L.W + Math.floor(f[1])] < 60 && orders.some(o => o[1].includes(f[3][1]))); if (q) return { s: -1, x: q[1], y: q[2], txt: 'เก็บ' + VG[q[3][1]] + 'ที่ตกอยู่', step: 3, ic: q[3], act: 'g', o: 0 }; }
+      else { q = pick(c => /^[HL]./.test(c) && orders.length && !plan(c), 'เคลียร์ลังที่ไม่มีใครสั่ง', 3); if (q) return q; }
+      // what still has to be grown: every dish minus its crate, minus what is ripe or on its way
+      const stock = [...Q.flatMap(q => q.i.filter(c => c[0] === 'v').map(c => c[1])), ...st.h.filter(c => c && c[0] === 'v').map(c => c[1]), ...Q.filter(q => q.s.k === 'bed' && (q.ph === 2 || q.ph === 3)).flatMap(q => [q.i[0], q.i[0]]), ...all.filter(c => c[0] === 'j').flatMap(c => [c[1], c[1]]), ...Q.filter(q => home.e === q.s.k && q.ph === 1).flatMap(() => ['e', 'e']), ...Q.filter(q => home.m === q.s.k && q.ph === 1).flatMap(() => ['m', 'm'])];
+      const box = crates.filter(c => c[0] === 'H'), miss = []; let feed = all.filter(c => c === 'h0').length - Q.filter(q => S0.AUTO[q.s.k] && q.ph === 1).length;
+      for (const o of orders) { if (crates.includes(o[1])) continue; const i = box.findIndex(c => fits(c, o[1])), r = i >= 0 ? lack(box.splice(i, 1)[0], o) : o[1].slice(1); for (const c of r) { const k = stock.indexOf(c); if (k >= 0) stock.splice(k, 1); else { miss.push([o, c]); if ('abcem'.includes(c)) stock.push(c); } } }
+      const dug = bed(q => q.ph === 1), raw = bed(q => q.ph === 0) || bed(q => q.ph === 5), dig = o => go(raw, 'กดทำงานค้างไว้เพื่อพรวนดิน', 0, null, 'w', o), grow = miss.some(m => 'abc'.includes(m[1])) && (dug || raw);
+      if (dry && (dry > 1 || !grow)) return go(kind('well'), 'กดทำงานค้างที่ปั๊ม รดน้ำทุกแปลง', 2, null, 'w');
+      for (const [o, c] of miss) {
+        if ('abc'.includes(c)) { if (dug) return go(src('j' + c), 'หยิบเมล็ด' + VG[c], 1, 'j' + c, 'g', o); if (raw) return dig(o); }
+        else if (c === 'f') { q = kind('pond', q => !q.i.length); if (q) return go(q, 'กดทำงานค้างไว้เพื่อตกปลา', 3, 'vf', 'w', o); }
+        else if (feed > 0) feed--; else if (kind(home[c], q => !q.ph && !q.i.length)) return go(src('h0'), 'หยิบอาหารไปให้' + (c === 'e' ? 'ไก่' : 'วัว'), 1, 'h0', 'g', o);
+      }
+      // quiet moment: get the next bed going
+      if (raw && !dug) return dig(); const few = [...'abc'].find(c => !stock.includes(c)); if (few && dug && Q.filter(q => q.s.k === 'bed' && q.ph > 1 && q.ph < 5).length < 4) return go(src('j' + few), 'ปลูก' + VG[few] + 'เผื่อไว้', 1, 'j' + few);
+      return wait(orders.length ? 'รอผักโต' : 'รอครัวสั่งของ', 3, bed(q => q.ph === 3) || near(q => q.ph === 1 && S0.AUTO[q.s.k]));
+    }
     const left = orders.map(o => [o, o[1].split(',').filter(c => c[0] !== '!')]), bay = o => kind('bay', q => q.s.a === String(o[4])), wants = c => left.find(n => n[1].includes(c));
     const part = c => c === 't1' ? 'ยางที่เติมลมแล้ว' : c === 'e1' ? 'เครื่องที่เชื่อมแล้ว' : c[0] === 'p' ? 'ถัง' + PT[c[1]] : '';
     if (h) {
@@ -230,6 +272,6 @@ const Guide = (() => {
     if (L.src.doors) for (let i = 1; i < pts.length; i++) if (Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) > 1.6) return { txt: '', via: 'เดินผ่านประตู', x: pts[i - 1][0], y: pts[i - 1][1], pts, show: pts.slice(0, i), d };
     return { txt: '', x: g.x, y: g.y, pts, d };
   }
-  return { PN, PZ, TEA, ND, NT, next, route, STEPS, field, spot };
+  return { VG, PN, PZ, TEA, ND, NT, next, route, STEPS, field, spot };
 })();
 if (typeof module !== 'undefined') module.exports = Guide;
