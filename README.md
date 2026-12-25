@@ -10,10 +10,10 @@
 
 โฮสต์ที่ใดก็ได้ที่รัน Node 18+ และรองรับ WebSocket
 
-## GitHub Pages
+## นำขึ้นเว็บด้วย Render
 
-ทุกครั้งที่ push เข้า `main` ไฟล์ `.github/workflows/pages.yml` จะนำ `public/` ขึ้น Pages (ตั้ง Settings > Pages > Source เป็น GitHub Actions ก่อนหนึ่งครั้ง)
-บน Pages เล่นคนเดียว เล่นกับบอต และ 2 คนเครื่องเดียวได้ แต่ห้องออนไลน์ต้องใช้ `server.js`
+New > Web Service แล้วเลือก repo นี้: Language `Node`, Branch `main`, Build Command `npm install`, Start Command `npm start`
+เซิร์ฟเวอร์เดียวเสิร์ฟทั้งหน้าเกมและห้องออนไลน์ แบบฟรีจะหลับเมื่อไม่มีคนใช้ 15 นาที และตื่นเองเมื่อมีคนเปิดลิงก์
 
 ## โครงสร้าง
 
