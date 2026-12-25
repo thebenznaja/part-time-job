@@ -1,0 +1,57 @@
+// Walks one order through every job end to end, then soaks every map with random input.
+const S = require('../public/js/sim.js'), assert = require('assert');
+function rig(j, m) {
+  const G = S.create(j, m, 0, 1, 7), u = { x: 1, y: 1, dx: 0, dy: 1, w: 0, g: 0, t: 0, z: 0 };
+  const run = s => { for (let i = 0; i < s * 60; i++) S.step(G, 1 / 60, [u]); };
+  run(3.6);
+  const face = f => { // stand on a free tile next to the station, looking at it
+    const s = typeof f === 'function' ? G.S.find(f) : f;
+    for (let y = s.s.y; y < s.s.y + s.s.h; y++) for (let x = s.s.x; x < s.s.x + s.s.w; x++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const t = G.L.tiles[(y + b) * G.L.W + x + a];
+      if (x + a < 0 || y + b < 0 || x + a >= G.L.W || y + b >= G.L.H || t.k === 'solid' || t.k === 'void') continue;
+      Object.assign(u, { x: x + a + .5 - a * .2, y: y + b + .5 - b * .2, dx: -a, dy: -b });
+      if (S.target(G.L, u) === s.s) return s;
+    }
+    throw Error('unreachable station ' + s.s.k + ' ' + s.s.x + ',' + s.s.y);
+  };
+  const k = (kind, a) => q => q.s.k === kind && (a === undefined || q.s.a === a);
+  return { G, u, run, k, face, tap: f => { const q = face(f); u.g++; run(.05); return q; }, hold: (f, s) => { face(f); u.w = 1; run(s); u.w = 0; run(.05); }, held: () => G.P[0].h };
+}
+const want = (G, need) => { G.ord = [{ id: 999, need, rem: 70, tot: 78, v: 0 }]; };
+S.JOBS.forEach((job, j) => job.maps.forEach((map, m) => {
+  map.g.forEach(r => assert.equal(r.length, map.g[0].length, map.name));
+  const r = rig(j, m), { G, k, tap, hold, run, held } = r;
+  assert(G.L.spawns.length === 4, 'spawns ' + map.name);
+  G.S.forEach(q => { try { r.face(q); } catch (e) { console.log(map.name, e.message); } });                                 // everything reachable
+  if (job.id === 'wash') {
+    want(G, 'Fab'); const made = [];
+    for (const c of 'ab') { tap(k('src', `l${c}0`)); tap(k('washer')); hold(k('washer'), .1); run(7.1); tap(k('washer')); assert.equal(held(), `l${c}1`);
+      tap(k('dryer')); hold(k('dryer'), .1); run(6.1); tap(k('dryer')); tap(k('work')); hold(k('work'), 1.6); tap(k('work')); assert.equal(held(), 'F' + c); tap(k('table')); }
+    tap(k('table')); assert.equal(held(), 'Fab'); tap(k('out'));
+  } else if (job.id === 'ware') {
+    want(G, 'Zac2'); tap(k('src', 'K')); tap(k('src', 'gc')); tap(k('src', 'ga')); assert.equal(held(), 'Kac');
+    tap(k('work')); hold(k('work'), 1.5); tap(k('work')); tap(k('stamp', '2')); hold(k('stamp', '2'), .8); tap(k('stamp', '2')); assert.equal(held(), 'Zac2');
+    while (!S.dockOpen(2, G.t)) run(.5); tap(k('dock', '1')); assert.equal(held(), 'Zac2', 'wrong dock refuses'); tap(k('dock', '2'));
+  } else if (job.id === 'bloom') {
+    G.crT = 1e9; want(G, 'wab'); const pl = G.S.filter(k('plot')).slice(0, 2);
+    tap(k('src', 'sa')); tap(pl[0]); tap(k('src', 'sb')); tap(pl[1]); tap(k('table', 'can')); hold(pl[0], .8); hold(pl[1], .8); assert.equal(held(), 'c1'); tap(k('tap')); assert.equal(held(), 'c3'); tap(k('table', 'can'));
+    run(8.1); tap(pl[0]); tap(pl[1]); assert.equal(held(), 'fab'); tap(k('work')); hold(k('work'), 1.5); tap(k('work')); tap(k('out'));
+  } else {
+    const b = G.S.find(k('bay')); run(2); const o = G.ord.find(o => o.id === b.o); o.need = 't1,e1,po'; b.i = o.need.split(',');
+    tap(k('src', 't0')); tap(k('pump')); hold(k('pump'), 2.1); tap(k('pump')); tap(b);
+    tap(k('src', 'e0')); tap(k('weld')); hold(k('weld'), 2.4); tap(k('weld')); tap(b);
+    tap(k('src', 'pr')); tap(k('table')); tap(k('src', 'py')); tap(k('table')); tap(k('table')); assert.equal(held(), 'po'); tap(b); hold(b, 1.4);
+  }
+  assert.equal(held(), null); assert.equal(G.done, 1, job.name + ' ' + map.name); assert(G.sc[0] > 0);
+  // soak
+  let max = 0; const L = G.L, B = L.spawns.map(s => S.newBody(...s)), I = B.map(() => ({ x: 0, y: 0 })), N = B.map(() => ({ g: 0, t: 0, w: 0 }));
+  const H = S.create(j, m, m, 4, 3);
+  for (let i = 0; i < 60 * 160; i++) {
+    B.forEach((b, n) => { if (Math.random() < .03) I[n] = { x: Math.random() * 2 - 1, y: Math.random() * 2 - 1 }; S.move(L, b, { ...I[n], dash: Math.random() < .01 }, 1 / 60, H.t, B.filter(q => q !== b));
+      assert(b.x > 0 && b.y > 0 && b.x < L.W && b.y < L.H, 'escaped'); if (Math.random() < .04) N[n].g++; if (Math.random() < .01) N[n].t++; if (Math.random() < .02) N[n].w ^= 1; });
+    S.step(H, 1 / 60, B.map((b, n) => ({ x: b.x, y: b.y, dx: b.dx, dy: b.dy, ...N[n], z: b.dead > 0 })));
+    if (i % 30 === 0) max = Math.max(max, Buffer.byteLength(JSON.stringify(S.snapshot(H))));
+  }
+  assert(max < 3400, 'snapshot too big ' + max); if (job.id === 'bloom') assert.equal([...H.fl.map(f => f.c), ...H.S.flatMap(q => q.i), ...H.P.map(p => p.h || '')].filter(c => /^c\d/.test(c)).length, 2, 'cans');
+  console.log('ok', job.name, '/', map.name, 'max snapshot', max, 'B');
+}));

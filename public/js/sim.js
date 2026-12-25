@@ -1,0 +1,368 @@
+// Game rules. No DOM in here: the host's browser runs step(), every browser runs move().
+// Items are short strings ("la0" = dirty shirt) so a whole snapshot fits in one 4 KB message.
+const Sim = (() => {
+  const JOBS = [
+    { id: 'wash', name: 'ร้านซักรีด', tag: 'แยกสี ซัก อบ พับ ห้ามผ้าสีตก', color: '#19a7b8', iv: 16,
+      steps: ['หยิบผ้าจากตะกร้า ใส่เครื่องซักได้ทีละ 2 ชิ้น สีเดียวกันเท่านั้น', 'กดทำงานเพื่อเปิดเครื่อง แล้วย้ายผ้าเปียกไปอบ เอาออกช้าผ้าไหม้', 'วางบนโต๊ะพับ กดทำงานค้างไว้', 'รวมผ้าพับบนโต๊ะให้ครบตามใบสั่ง แล้วส่งที่ช่องรับผ้า'],
+      show: [['la0', 'lb0'], ['la1', 'la2'], ['Fa'], ['Fab']],
+      maps: [
+        { name: 'ซอยสบู่ฟู', twist: 'พื้นฟองสบู่ลื่นไถล', g: [
+          '#abc#WWW#DDD#O#', '#.............#', '#.............#', 'T....~~~~~....G', 'T....~TTT~....G', 'T....~~~~~....G', '#.............#', '#.............#', '##X##TT#TT##O##'] },
+        { name: 'เรือซักผ้าข้ามสมุทร', twist: 'เรือโคลง ตัวไหลซ้ายขวา', tilt: 1.7, scene: 'sea', g: [
+          '##ab#WW###DD###', '#......T......#', 'c......T......O', '#......T......#', 'T.............T', 'T.............T', '#......T......#', 'G......T......O', '##GG#TT###XX###'] }] },
+    { id: 'ware', name: 'คลังพัสดุ', tag: 'แพ็ก ปิดเทป ตีตรา ส่งให้ทันรถ', color: '#f07a24', iv: 17,
+      steps: ['หยิบกล่อง แล้วเติมของจากชั้นให้ครบตามใบสั่ง', 'วางที่เครื่องปิดเทป กดทำงานค้างไว้', 'ตีตราปลายทางที่แท่นตราสีเดียวกับใบสั่ง', 'ส่งขึ้นรถสีเดียวกัน ประตูรถผลัดกันปิด ดูไฟให้ดี'],
+      show: [['K', 'ga'], ['Jab'], ['Zab1'], ['Zab1']],
+      maps: [
+        { name: 'คลังด่วนสายพาน', twist: 'สายพานวนพาคนและของไหล', g: [
+          '#aabbKK##ccdd##', '#.............#', 'T.............G', '#..>>>>>>>v...G', 'T..^.TTT..v...#', '#..^<<<<<<<...#', 'T.............X', '#.............#', '#1#2#3##A#B#C##'] },
+        { name: 'กะดึกไฟดับ', twist: 'มืด เห็นแค่รอบตัว', dark: 1, scene: 'night', g: [
+          '#abKK##T##cd###', '#.....#.#.....#', '1.............G', '2.....T.T.....G', '3.....T.T.....#', '#.............#', 'T.....#.#.....T', '#.............X', '##A###B####C###'] }] },
+    { id: 'bloom', name: 'ร้านดอกไม้', tag: 'ปลูก รดน้ำ จัดช่อ ไล่นกจอมขโมย', color: '#e2558d', iv: 17,
+      steps: ['หย่อนเมล็ดลงแปลง', 'ถือบัวรดน้ำ หันหาแปลงแล้วกดทำงานค้าง น้ำหมดเติมที่ก๊อก', 'เก็บตอนบานก่อนจะเหี่ยว นกมาเมื่อไรให้วิ่งไล่', 'รวมดอกบนโต๊ะ ห่อที่โต๊ะริบบิ้น แล้วส่ง'],
+      show: [['sa', 'sb'], ['c3'], ['fa', 'fb'], ['wabc']],
+      maps: [
+        { name: 'สวนดาดฟ้า', twist: 'นกบินมาจิกบ่อย', crow: 13, scene: 'roof', g: [
+          '##abc##H##GG#O#', '#.............#', 'Q..PP..PP..PP.T', '#.............T', '#.............T', 'Q..PP..PP..PP.T', '#.............#', '##X##TTTT##HO##'] },
+        { name: 'ตลาดน้ำยามเช้า', twist: 'ข้ามด้วยแพ หรือโยนของข้ามฝั่ง', crow: 24, scene: 'river',
+          movers: [{ x: 5, y: 2, w: 2, h: 2, dx: 3, per: 9, ph: 0 }, { x: 5, y: 5, w: 2, h: 2, dx: 3, per: 9, ph: .5 }], g: [
+          '#abc#     #GG##', '#...Q     T...O', 'H....     ....#', 'P....     ....T', 'P....     ....T', 'P....     ....O', 'H....     ....#', '#...Q     T...X', '#PPP#     #TT##'] }] },
+    { id: 'fix', name: 'อู่ซ่อมรถ', tag: 'เติมลม เชื่อมเหล็ก ผสมสี', color: '#d8402f', iv: 15,
+      steps: ['ดูป้ายเหนือรถว่าขาดอะไร', 'ยางต้องเติมลม เหล็กต้องเชื่อม กดทำงานค้างไว้', 'ผสมสีบนโต๊ะ แดง+เหลือง=ส้ม แดง+น้ำเงิน=ม่วง เหลือง+น้ำเงิน=เขียว', 'ใส่ครบแล้วกดทำงานค้างที่รถเพื่อขันน็อตส่งมอบ'],
+      show: [['t1', 'po'], ['t0', 'e0'], ['pr', 'py', 'po'], ['e1']],
+      maps: [
+        { name: 'อู่ลุงสปริง', twist: 'รถเข้าพร้อมกัน 3 ช่อง', g: [
+          '#aa#ee#ryb#UU##', '#.............#', 'N.............T', 'N.............T', '#..11..22..33.#', '#..11..22..33.#', '#.............#', '#.............#', '##TT##XX##TT###'] },
+        { name: 'สถานีโคจร 7', twist: 'ตัวลอยเบรกยาก มีประตูวาร์ป', glide: 1, scene: 'space', g: [
+          '#aa##   ##ryb##', '#....   .....T#', 'U.(..   ..)...T', 'U....   ......T', '#.11.......22.#', '#.11.......22.#', 'e....   ......#', 'e..33   ..NN.T#', '#..33   .X...##', '###############'] }] }
+  ];
+  const MODES = [
+    { id: 'coop', name: 'ช่วยกันทำกะ', desc: 'ทำเงินรวมให้ถึงเป้าใน 2:30 นาที', time: 150 },
+    { id: 'team', name: 'แข่งทีม', desc: 'แดงเจอฟ้า ใครส่งงานก่อนได้เงิน แย่งของกันได้', time: 150 },
+    { id: 'ot', name: 'โอทีไม่รู้จบ', desc: 'ส่งงานเพื่อต่อเวลา พลาดแล้วเวลาหาย อยู่ให้นานที่สุด', time: 80 }
+  ];
+  // What each map letter means, per job. Shared letters first.
+  const COMMON = { '#': ['wall'], T: ['table'], X: ['bin'], O: ['out'], G: ['work'] };
+  const LEG = {
+    wash: { a: ['src', 'la0'], b: ['src', 'lb0'], c: ['src', 'lc0'], W: ['washer'], D: ['dryer'] },
+    ware: { a: ['src', 'ga'], b: ['src', 'gb'], c: ['src', 'gc'], d: ['src', 'gd'], K: ['src', 'K'], 1: ['stamp', '1'], 2: ['stamp', '2'], 3: ['stamp', '3'], A: ['dock', '1'], B: ['dock', '2'], C: ['dock', '3'] },
+    bloom: { a: ['src', 'sa'], b: ['src', 'sb'], c: ['src', 'sc'], P: ['plot'], H: ['tap'], Q: ['table', 'can'] },
+    fix: { a: ['src', 't0'], e: ['src', 'e0'], r: ['src', 'pr'], y: ['src', 'py'], b: ['src', 'pb'], U: ['pump'], N: ['weld'], 1: ['bay', '1'], 2: ['bay', '2'], 3: ['bay', '3'] }
+  };
+  const BELT = { '>': [1, 0], '<': [-1, 0], '^': [0, -1], v: [0, 1] };
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const sorted = s => [...s].sort().join('');
+
+  const cache = {};
+  function level(j, m) {
+    if (cache[j + '/' + m]) return cache[j + '/' + m];
+    const job = JOBS[j], src = job.maps[m], W = src.g[0].length, H = src.g.length;
+    const L = { job, src, W, H, tiles: [], st: [], at: [], pads: [], spawns: [] };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const ch = src.g[y][x]; let k = 'floor', b = null, s = -1;
+      if (ch === ' ') k = 'void'; else if (ch === '~') k = 'slip';
+      else if (BELT[ch] && !LEG[job.id][ch]) { k = 'belt'; b = BELT[ch]; }
+      else if (ch === '(' || ch === ')') { k = 'pad'; L.pads.push([x + .5, y + .5]); }
+      else if (ch !== '.') {
+        const d = LEG[job.id][ch] || COMMON[ch]; k = 'solid';
+        const old = d[0] === 'bay' && L.st.findIndex(q => q.k === 'bay' && q.a === d[1]);
+        if (d[0] === 'wall') s = -1;
+        else if (old !== false && old >= 0) { s = old; const q = L.st[s]; q.w = x - q.x + 1; q.h = y - q.y + 1; }
+        else { s = L.st.length; L.st.push({ n: s, k: d[0], a: d[1], x, y, w: 1, h: 1 }); }
+      }
+      L.tiles.push({ k, b }); L.at.push(s);
+    }
+    const cx = W / 2, open = [];
+    L.tiles.forEach((t, i) => { if (t.k === 'floor') { const x = i % W + .5, y = (i / W | 0) + .5; open.push([Math.abs(x - cx) * .8 + Math.abs(y - H / 2), x, y]); } });
+    open.sort((a, b) => a[0] - b[0]);
+    for (const o of open) if (L.spawns.length < 4 && L.spawns.every(s => Math.hypot(s[0] - o[1], s[1] - o[2]) > 1.6)) L.spawns.push([o[1], o[2]]);
+    return cache[j + '/' + m] = L;
+  }
+  const tile = (L, x, y) => { x = Math.floor(x); y = Math.floor(y); return x < 0 || y < 0 || x >= L.W || y >= L.H ? null : L.tiles[y * L.W + x]; };
+  const solid = (L, x, y) => { const t = tile(L, x, y); return !t || t.k === 'solid'; };
+  const stationAt = (L, x, y) => { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= L.W || y >= L.H) return null; const n = L.at[y * L.W + x]; return n < 0 ? null : L.st[n]; };
+
+  function mover(m, t) {
+    const k = clamp(.5 - .85 * Math.cos(2 * Math.PI * (t / m.per + m.ph)), 0, 1);
+    return [m.x + (m.dx || 0) * k, m.y + (m.dy || 0) * k];
+  }
+  function riding(L, x, y, t) {
+    return (L.src.movers || []).find(m => { const [a, b] = mover(m, t); return x > a - .2 && x < a + m.w + .2 && y > b - .15 && y < b + m.h + .15; });
+  }
+  function safe(L, x, y, t) {
+    for (const [a, b] of [[0, 0], [.22, 0], [-.22, 0], [0, .22], [0, -.22]]) { const q = tile(L, x + a, y + b); if (q && q.k !== 'void') return true; }
+    return !!riding(L, x, y, t);
+  }
+  const dockOpen = (d, t) => Math.floor(Math.max(0, t) / 11) % 3 !== d - 1;
+
+  // Movement runs on each player's own device, so walking never feels laggy.
+  function newBody(x, y) { return { x, y, vx: 0, vy: 0, dx: 0, dy: 1, sx: x, sy: y, dash: 0, cd: 0, dead: 0, pad: 0 }; }
+  function move(L, p, inp, dt, t, others) {
+    p.cd = Math.max(0, p.cd - dt); p.dash = Math.max(0, p.dash - dt);
+    if (p.dead > 0) { p.dead -= dt; if (p.dead <= 0) { p.dead = 0; p.x = p.sx; p.y = p.sy; p.vx = p.vy = 0; } return; }
+    let ix = inp.x, iy = inp.y; const m = Math.hypot(ix, iy);
+    if (m > 1) { ix /= m; iy /= m; }
+    if (m > .2) { const q = Math.hypot(ix, iy); p.dx = ix / q; p.dy = iy / q; }
+    const here = tile(L, p.x, p.y) || { k: 'void' };
+    const grip = here.k === 'slip' ? 1.7 : L.src.glide ? 3.2 : 14;
+    const sp = 4.3, a = 1 - Math.exp(-grip * dt);
+    if (inp.dash && p.cd <= 0) { p.cd = .75; p.dash = .17; p.vx = p.dx * 10.5; p.vy = p.dy * 10.5; }
+    if (p.dash <= 0) { p.vx += (ix * sp - p.vx) * a; p.vy += (iy * sp - p.vy) * a; }
+    let ox = 0, oy = 0;
+    if (here.b) { ox += here.b[0] * 1.9; oy += here.b[1] * 1.9; }
+    if (L.src.tilt) ox += L.src.tilt * Math.sin(t * .8);
+    const r = here.k === 'void' && riding(L, p.x, p.y, t);
+    if (r) { const u = mover(r, t), v = mover(r, t - dt); p.x += u[0] - v[0]; p.y += u[1] - v[1]; }
+    for (const o of others || []) { const ex = p.x - o.x, ey = p.y - o.y, d = Math.hypot(ex, ey); if (d < .6 && d > .001) { ox += ex / d * (.6 - d) * 12; oy += ey / d * (.6 - d) * 12; } }
+    p.x += (p.vx + ox) * dt; p.y += (p.vy + oy) * dt;
+    const R = .3;
+    for (let k = 0; k < 2; k++) for (let y = Math.floor(p.y - R); y <= Math.floor(p.y + R); y++) for (let x = Math.floor(p.x - R); x <= Math.floor(p.x + R); x++) {
+      if (!solid(L, x + .5, y + .5)) continue;
+      const nx = clamp(p.x, x, x + 1), ny = clamp(p.y, y, y + 1), ex = p.x - nx, ey = p.y - ny, d = Math.hypot(ex, ey);
+      if (d >= R) continue;
+      if (d < 1e-4) { const c = [[p.x - x, -1, 0], [x + 1 - p.x, 1, 0], [p.y - y, 0, -1], [y + 1 - p.y, 0, 1]].sort((q, w) => q[0] - w[0])[0]; p.x += c[1] * (c[0] + R); p.y += c[2] * (c[0] + R); }
+      else { p.x = nx + ex / d * R; p.y = ny + ey / d * R; }
+    }
+    if (L.pads.length === 2) {
+      const i = L.pads.findIndex(q => Math.hypot(q[0] - p.x, q[1] - p.y) < .42);
+      if (i < 0) p.pad = 0; else if (!p.pad) { p.pad = 1; p.x = L.pads[1 - i][0]; p.y = L.pads[1 - i][1]; p.tele = 1; }
+    }
+    if (p.dash <= 0 && !safe(L, p.x, p.y, t)) { p.dead = 1.5; p.fx = p.x; p.fy = p.y; }
+  }
+
+  // The station a player is facing.
+  function target(L, p) {
+    let best = null, bs = 1e9;
+    for (let y = Math.floor(p.y) - 1; y <= p.y + 1; y++) for (let x = Math.floor(p.x) - 1; x <= p.x + 1; x++) {
+      const s = stationAt(L, x + .5, y + .5); if (!s) continue;
+      const ex = clamp(p.x, x, x + 1) - p.x, ey = clamp(p.y, y, y + 1) - p.y, d = Math.hypot(ex, ey);
+      if (d > .72) continue;
+      const cx = x + .5 - p.x, cy = y + .5 - p.y, dot = (cx * p.dx + cy * p.dy) / Math.hypot(cx, cy);
+      if (dot < .45) continue;
+      const sc = d * .7 - dot; if (sc < bs) { bs = sc; best = s; }
+    }
+    return best;
+  }
+  function floorNear(items, p) {
+    let b = null, bd = .95;
+    for (const f of items) { const d = Math.hypot(f.x - p.x - p.dx * .35, f.y - p.y - p.dy * .35); if (!f.fly && d < bd) { bd = d; b = f; } }
+    return b;
+  }
+
+  function combine(a, b) {
+    if (a[0] === 'F' && b[0] === 'F' || a[0] === 'f' && b[0] === 'f') return a.length + b.length <= 5 ? a[0] + sorted(a.slice(1) + b.slice(1)) : null;
+    if (a[0] === 'g' && b[0] === 'K') [a, b] = [b, a];
+    if (a[0] === 'K' && b[0] === 'g') return a.length < 3 ? 'K' + sorted(a.slice(1) + b[1]) : null;
+    if (a[0] === 'p' && b[0] === 'p') {
+      if (a === b) return null;
+      return 'p' + ({ ry: 'o', br: 'v', by: 'g' }[sorted(a[1] + b[1])] || 'k');
+    }
+    return null;
+  }
+  // What holding "work" turns an item into at a station: [result, seconds]
+  function process(job, s, c) {
+    if (!c) return null;
+    if (s.k === 'work') {
+      if (job.id === 'wash' && c[0] === 'l' && c[2] === '2') return ['F' + c[1], 1.5];
+      if (job.id === 'ware' && c[0] === 'K' && c.length > 1) return ['J' + c.slice(1), 1.4];
+      if (job.id === 'bloom' && c[0] === 'f') return ['w' + c.slice(1), 1.4];
+    }
+    if (s.k === 'stamp' && c[0] === 'J') return ['Z' + c.slice(1) + s.a, .7];
+    if (s.k === 'pump' && c === 't0') return ['t1', 2];
+    if (s.k === 'weld' && c === 'e0') return ['e1', 2.3];
+    return null;
+  }
+  const HOLD = { table: 1, work: 1, stamp: 1, pump: 1, weld: 1 };
+
+  function create(j, m, mode, n, seed) {
+    const L = level(j, m), G = { j, m, mode, n, L, t: -3.5, left: MODES[mode].time, sc: [0, 0], ord: [], fl: [], ev: [], es: 0, id: 1, next: .5, streak: 0, done: 0, miss: 0, over: 0, seed: seed || 1, P: [], cr: null, crT: L.src.crow || 0 };
+    G.S = L.st.map(s => ({ s, i: s.a === 'can' ? ['c3'] : [], ph: 0, p: 0, o: 0, w: 1 }));
+    return G;
+  }
+  const rnd = G => { G.seed = (G.seed * 1664525 + 1013904223) >>> 0; return G.seed / 4294967296; };
+  const pick = (G, a) => a[Math.floor(rnd(G) * a.length)];
+  const ev = (G, k, x, y, v) => { G.ev.push([++G.es, k, +x.toFixed(1), +y.toFixed(1), v || 0]); if (G.ev.length > 10) G.ev.shift(); };
+  const mid = q => [q.s.x + q.s.w / 2, q.s.y + q.s.h / 2];
+  const rate = n => [1, 1, .72, .58, .5][n] || 1;
+  function targets(n) { return [60, 140, 230].map(v => Math.round(v / rate(n) / 10) * 10); }
+
+  function newOrder(G) {
+    const id = G.L.job.id, hard = Math.min(1, G.done / 8); let need;
+    const some = (abc, k) => sorted(Array.from({ length: k }, () => pick(G, abc)).join(''));
+    if (id === 'wash') need = 'F' + some('abc', 1 + (rnd(G) < .35 + hard * .3) + (rnd(G) < hard * .35));
+    if (id === 'ware') need = 'Z' + some('abcd', 1 + (rnd(G) < .4 + hard * .35)) + pick(G, '123');
+    if (id === 'bloom') need = 'w' + some('abc', 1 + (rnd(G) < .5) + (rnd(G) < hard * .5));
+    if (id === 'fix') {
+      const c = ['t1', 'e1', 'p' + pick(G, hard > .2 ? 'rybovg' : 'rybo')].sort(() => rnd(G) - .5);
+      need = c.slice(0, 1 + (rnd(G) < .55) + (rnd(G) < hard * .6)).join();
+    }
+    const tot = (id === 'fix' ? 70 : 78) - hard * 14;
+    return { id: G.id++, need, rem: tot, tot, v: 0 };
+  }
+  const worth = need => need.includes(',') || /^[tep]/.test(need) ? 16 + 12 * need.split(',').length : 18 + 10 * need.replace(/[^a-d]/g, '').length;
+  function pay(G, o, p, x, y) {
+    const tip = Math.round(12 * o.rem / o.tot); G.streak = o.rem / o.tot > .3 ? Math.min(4, G.streak + 1) : 0;
+    const v = worth(o.need) + tip + (G.mode === 1 ? 0 : G.streak * 2);
+    G.sc[G.mode === 1 ? p.team : 0] += v; G.done++; p.n = (p.n || 0) + 1;
+    if (G.mode === 2) G.left = Math.min(120, G.left + Math.max(6, 17 - G.done * .5));
+    G.ord = G.ord.filter(q => q !== o); ev(G, 'cash', x, y, v);
+  }
+
+  // Try to put item c into station q. Returns what stays in the hand, or undefined if refused.
+  function put(G, q, c, p) {
+    const k = q.s.k, job = G.L.job;
+    if (HOLD[k]) {
+      if (!q.i.length) { if (k !== 'table' && !process(job, q.s, c)) return; q.i = [c]; q.p = 0; return null; }
+      const r = combine(c, q.i[0]); if (!r) return; q.i = [r]; q.p = 0; return null;
+    }
+    if (k === 'src') return combine(c, q.s.a) || (c === q.s.a ? null : undefined);
+    if (k === 'bin') return c[0] === 'c' ? undefined : null;
+    if (k === 'washer' || k === 'dryer') {
+      if (q.ph || q.i.length > 1 || c[0] !== 'l' || c[2] !== (k === 'washer' ? '0' : '1')) return;
+      q.i.push(c); return null;
+    }
+    if (k === 'tap') return c[0] === 'c' && c !== 'c3' ? 'c3' : undefined;
+    if (k === 'plot') {
+      if (c[0] === 's' && !q.ph) { q.ph = 1; q.p = 0; q.i = [c[1]]; return null; }
+      if (c[0] === 'f' && q.ph === 3) { const r = combine(c, 'f' + q.i[0]); if (r) { q.ph = 0; q.i = []; return r; } }
+      return;
+    }
+    if (k === 'bay') { const n = q.i.indexOf(c); if (n < 0) return; q.i[n] = '!' + c; const o = G.ord.find(a => a.id === q.o); if (o) o.need = q.i.join(); return null; }
+    if (k === 'out' || k === 'dock') {
+      if (!p || k === 'dock' && (!dockOpen(+q.s.a, G.t) || c.slice(-1) !== q.s.a)) return;
+      const o = G.ord.filter(a => a.need === c).sort((a, b) => a.rem - b.rem)[0]; if (!o) return;
+      pay(G, o, p, ...mid(q)); return null;
+    }
+  }
+  function grab(G, p) {
+    const s = target(G.L, p), q = s && G.S[s.n], f = !p.h && floorNear(G.fl, p);
+    if (p.h) {
+      if (q) { const r = put(G, q, p.h, p); if (r === undefined) ev(G, 'no', p.x, p.y); else { const tap = q.s.k === 'tap'; p.h = r; ev(G, tap ? 'water' : 'put', p.x, p.y); } }
+      else { G.fl.push({ id: G.id++, x: p.x + p.dx * .3, y: p.y + p.dy * .3, c: p.h }); p.h = null; ev(G, 'put', p.x, p.y); }
+      return;
+    }
+    let got = null;
+    if (q) {
+      const k = s.k;
+      if (k === 'src') got = s.a;
+      else if (HOLD[k] && q.i.length) { got = q.i.pop(); q.p = 0; }
+      else if ((k === 'washer' || k === 'dryer') && q.ph !== 1 && q.i.length) { got = q.i.pop(); if (!q.i.length) q.ph = q.p = 0; }
+      else if (k === 'plot' && q.ph > 2) { got = q.ph === 3 ? 'f' + q.i[0] : 'xx'; q.ph = q.p = 0; q.i = []; }
+    }
+    if (!got && f) { got = f.c; G.fl = G.fl.filter(a => a !== f); }
+    if (got) { p.h = got; ev(G, 'ok', p.x, p.y); }
+  }
+  function work(G, p, dt) {
+    const s = target(G.L, p); if (!s) return; const q = G.S[s.n];
+    if (HOLD[s.k]) {
+      const r = process(G.L.job, s, q.i[0]); if (!r) return;
+      q.p += dt / r[1]; if (q.p >= 1) { q.i = [r[0]]; q.p = 0; ev(G, 'done', ...mid(q)); }
+    } else if ((s.k === 'washer' || s.k === 'dryer') && !q.ph && q.i.length) { q.ph = 1; q.p = 0; ev(G, 'start', ...mid(q)); }
+    else if (s.k === 'plot' && q.ph === 1 && p.h && p.h[0] === 'c' && p.h !== 'c0') {
+      q.p += dt / .7; if (q.p >= 1) { q.ph = 2; q.p = 0; p.h = 'c' + (p.h[1] - 1); ev(G, 'water', ...mid(q)); }
+    } else if (s.k === 'bay' && q.o && q.i.length && q.i.every(c => c[0] === '!')) {
+      q.p += dt / 1.3; const o = G.ord.find(a => a.id === q.o);
+      if (q.p >= 1 && o) { pay(G, o, p, ...mid(q)); q.i = []; q.o = 0; q.p = 0; q.w = 2; }
+    }
+  }
+  function lose(G, c, x, y) {
+    ev(G, 'splash', x, y);
+    if (c[0] !== 'c') return;                                   // watering cans always come back
+    const home = G.S.filter(q => q.s.a === 'can'), q = home.find(h => !h.i.length);
+    if (q) q.i = ['c0']; else { const b = G.L.spawns[0]; G.fl.push({ id: G.id++, x: b[0], y: b[1], c: 'c0' }); }
+  }
+
+  // players: [{x,y,dx,dy,w,g,t,z}] by slot; g/t are press counters, z = fell off
+  function step(G, dt, players) {
+    G.t += dt;
+    players.forEach((u, n) => {
+      const p = G.P[n] || (G.P[n] = { h: null, lg: u ? u.g : 0, lt: u ? u.t : 0, team: n % 2, n: 0 });
+      if (!u) { p.off = 1; return; }
+      if (p.off) { p.off = 0; p.lg = u.g; p.lt = u.t; }
+      p.x = u.x; p.y = u.y; p.dx = u.dx; p.dy = u.dy; p.z = u.z;
+    });
+    if (G.t < 0 || G.over) { players.forEach((u, n) => { if (u) { G.P[n].lg = u.g; G.P[n].lt = u.t; } }); return; }
+    G.left -= dt; if (G.left <= 0) { G.left = 0; G.over = 1; ev(G, 'over', 0, 0); return; }
+    players.forEach((u, n) => {
+      const p = G.P[n]; if (!u) return;
+      if (u.z) { if (p.h) { lose(G, p.h, p.x, p.y); p.h = null; } p.lg = u.g; p.lt = u.t; return; }
+      if (u.g !== p.lg) { p.lg = u.g; grab(G, p); }
+      if (u.t !== p.lt) { p.lt = u.t; if (p.h) { G.fl.push({ id: G.id++, x: p.x, y: p.y, c: p.h, fly: 1, vx: p.dx * 9, vy: p.dy * 9, d: 0, by: n }); p.h = null; ev(G, 'throw', p.x, p.y); } }
+      if (u.w) work(G, p, dt);
+    });
+    // loose and flying items
+    for (const f of [...G.fl]) {
+      const gone = () => { G.fl = G.fl.filter(a => a !== f); };
+      if (f.fly) {
+        const nx = f.x + f.vx * dt, ny = f.y + f.vy * dt; f.d += 9 * dt;
+        const c = G.P.findIndex((p, n) => p && !p.off && !p.z && !p.h && (n !== f.by || f.d > 3) && Math.hypot(p.x - nx, p.y - ny) < .55);
+        if (c >= 0) { G.P[c].h = f.c; gone(); ev(G, 'ok', nx, ny); continue; }
+        if (solid(G.L, nx, ny)) {
+          const s = stationAt(G.L, nx, ny), r = s && s.k !== 'src' ? put(G, G.S[s.n], f.c, G.P[f.by]) : undefined;
+          if (r === null) { gone(); ev(G, 'put', nx, ny); continue; }
+          f.fly = 0;
+        } else { f.x = nx; f.y = ny; if (f.d > 6.5) f.fly = 0; }
+        if (!f.fly && !safe(G.L, f.x, f.y, G.t)) { gone(); lose(G, f.c, f.x, f.y); }
+      } else {
+        const t = tile(G.L, f.x, f.y), r = t && t.k === 'void' && riding(G.L, f.x, f.y, G.t);
+        let nx = f.x, ny = f.y;
+        if (t && t.b) { nx += t.b[0] * 1.9 * dt; ny += t.b[1] * 1.9 * dt; }
+        if (r) { const u = mover(r, G.t), v = mover(r, G.t - dt); nx += u[0] - v[0]; ny += u[1] - v[1]; }
+        if (!solid(G.L, nx, ny)) { f.x = nx; f.y = ny; }
+        if (!safe(G.L, f.x, f.y, G.t)) { gone(); lose(G, f.c, f.x, f.y); }
+      }
+    }
+    if (G.fl.length > 26) { const n = G.fl.findIndex(f => f.c[0] !== 'c' && !f.fly); if (n >= 0) G.fl.splice(n, 1); }
+    // machines
+    for (const q of G.S) {
+      const k = q.s.k;
+      if (k === 'washer' && q.ph === 1 && (q.p += dt / 7) >= 1) {
+        const mix = q.i.some(c => c[1] !== q.i[0][1]); q.i = q.i.map(c => mix ? 'lx' : 'l' + c[1] + '1'); q.ph = 2; q.p = 0; ev(G, mix ? 'bad' : 'ding', ...mid(q));
+      }
+      if (k === 'dryer') {
+        if (q.ph === 1 && (q.p += dt / 6) >= 1) { q.i = q.i.map(c => c === 'lx' ? c : 'l' + c[1] + '2'); q.ph = 2; q.p = 0; ev(G, 'ding', ...mid(q)); }
+        else if (q.ph === 2 && q.p < 1 && (q.p += dt / 11) >= 1) { q.i = q.i.map(() => 'lx'); ev(G, 'bad', ...mid(q)); }
+      }
+      if (k === 'plot') {
+        if (q.ph === 2 && (q.p += dt / 8) >= 1) { q.ph = 3; q.p = 0; ev(G, 'ding', ...mid(q)); }
+        else if (q.ph === 3 && (q.p += dt / 18) >= 1) { q.ph = 4; q.p = 0; ev(G, 'bad', ...mid(q)); }
+      }
+      if (k === 'bay' && !q.o && (q.w -= dt) <= 0) { const o = newOrder(G); o.v = +q.s.a; G.ord.push(o); q.o = o.id; q.i = o.need.split(','); q.p = 0; ev(G, 'order', ...mid(q)); }
+    }
+    // bird
+    if (G.L.src.crow) {
+      if (G.cr) {
+        const q = G.S[G.cr.n], [x, y] = mid(q); G.cr.t += dt;
+        if (G.cr.t > .8 && G.P.some(p => p && !p.off && Math.hypot(p.x - x, p.y - y) < 1.35)) { ev(G, 'shoo', x, y); G.cr = null; }
+        else if (q.ph < 2 || q.ph > 3) G.cr = null;
+        else if (G.cr.t > 5.5) { q.ph = 0; q.p = 0; q.i = []; G.cr = null; ev(G, 'bad', x, y); }
+        if (!G.cr) G.crT = G.L.src.crow * (.8 + rnd(G) * .5);
+      } else if ((G.crT -= dt) <= 0) { const a = G.S.filter(q => q.s.k === 'plot' && (q.ph === 3 || q.ph === 2 && q.p > .4)); if (a.length) { G.cr = { n: pick(G, a).s.n, t: 0 }; ev(G, 'crow', 0, 0); } else G.crT = 2; }
+    }
+    // orders
+    if (G.L.job.id !== 'fix' && ((G.next -= dt) <= 0 || !G.ord.length && G.next > 2 && (G.next = 2, false))) {
+      if (G.ord.length < 5) { G.ord.push(newOrder(G)); ev(G, 'order', 0, 0); }
+      G.next = G.L.job.iv * rate(G.n) * (1 - Math.min(.25, G.done * .02)) * (G.done + G.ord.length < 2 ? .4 : 1);
+    }
+    for (const o of [...G.ord]) if ((o.rem -= dt) <= 0) {
+      G.ord = G.ord.filter(a => a !== o); G.miss++; G.streak = 0; ev(G, 'miss', G.L.W / 2, 1);
+      if (G.mode === 0) G.sc[0] = Math.max(0, G.sc[0] - 10); if (G.mode === 2) G.left = Math.max(1, G.left - 8);
+      const q = G.S.find(a => a.o === o.id); if (q) { q.o = 0; q.i = []; q.p = 0; q.w = 2; }
+    }
+  }
+
+  const r2 = v => Math.round(v * 100) / 100;
+  // The only thing other players (and the renderer) see.
+  function snapshot(G) {
+    return {
+      t: r2(G.t), l: r2(G.left), sc: G.sc, k: G.streak, d: G.done, m: G.miss, x: G.over, e: G.ev,
+      h: G.P.map(p => p && p.h || ''), n: G.P.map(p => p ? p.n : 0),
+      o: G.ord.map(o => [o.id, o.need, Math.round(o.rem * 10) / 10, Math.round(o.tot), o.v]),
+      s: G.S.filter(q => q.i.length || q.ph || q.o).map(q => [q.s.n, q.ph, r2(q.p), q.i.join()]),
+      f: G.fl.map(f => [f.id, r2(f.x), r2(f.y), f.c, f.fly ? r2(f.d) : -1]),
+      c: G.cr ? [G.cr.n, r2(G.cr.t)] : 0
+    };
+  }
+  return { JOBS, MODES, level, move, newBody, target, floorNear, create, step, snapshot, targets, mover, dockOpen, process, combine, worth, HOLD };
+})();
+if (typeof module !== 'undefined') module.exports = Sim;

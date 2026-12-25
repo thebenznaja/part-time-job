@@ -1,0 +1,245 @@
+{
+const $ = i => document.getElementById(i), el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('ptj-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('ptj-' + k, JSON.stringify(v)); } catch {} } };
+const num = (v, d = 0) => Number.isFinite(v) ? v : d, inR = (v, n) => Math.min(n - 1, Math.max(0, Math.floor(num(v))));
+const ri = n => Math.floor(Math.random() * n), pic = (c, l) => el('img', { src: View.icon(c, l), alt: '' });
+
+let me = store.get('me', null) || { nm: ['มือใหม่', 'กะดึก', 'ขยัน', 'สายชิล', 'ตัวตึง'][ri(5)] + (10 + ri(90)), lk: ri(6), co: ri(6) };
+let best = store.get('best', {}), online = null, room = null, host = false, two = false, screen = 'menu', code = '';
+let lob = { job: 0, map: 0, mode: 0, ph: 'lobby', slots: [], gid: 0 };
+let G = null, bodies = [], snap = null, clock = -3.5, acc = 0, sent = 0, evSeen = 0, floats = [], remote = {}, noHost = 0, stale = 0, lastSt = null, lastUi = '', attract = 0, prev = 0, joined = 0;
+const who2 = () => ({ nm: 'คนที่ 2', lk: (me.lk + 3) % 6, co: (me.co + 1) % 6 });
+const save = () => { store.set('me', me); if (room) room.set({ nm: me.nm, lk: me.lk, co: me.co }); };
+let tt; const toast = s => { $('toast').textContent = s; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 3200); };
+const show = s => { screen = s; document.body.dataset.s = s; $('count').textContent = ''; };
+
+// ---------- menu ----------
+function paintMe() {
+  $('face').src = View.icon('who', me.lk << 3 | me.co); $('face').alt = View.LOOKS[me.lk][0];
+  [...$('cols').children].forEach((b, i) => b.setAttribute('aria-pressed', i === me.co));
+}
+$('nick').value = me.nm; $('nick').oninput = e => { me.nm = e.target.value.trim().slice(0, 12) || 'ไร้ชื่อ'; save(); };
+View.COLORS.forEach((c, i) => { const b = el('button', { onclick: () => { me.co = i; save(); paintMe(); } }); b.style.background = c; b.setAttribute('aria-label', 'สีที่ ' + (i + 1)); $('cols').append(b); });
+$('lookL').onclick = () => { me.lk = (me.lk + 5) % 6; save(); paintMe(); }; $('lookR').onclick = () => { me.lk = (me.lk + 1) % 6; save(); paintMe(); };
+$('solo').onclick = () => { host = true; room = null; two = false; lob = { ...lob, ph: 'lobby', slots: ['me'] }; openLobby(); };
+$('host').onclick = async () => { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; await enter(Array.from({ length: 4 }, () => a[ri(a.length)]).join(''), true); };
+$('joinf').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toUpperCase(); if (/^[A-Z0-9]{4}$/.test(c)) enter(c, false); else toast('รหัสห้องมี 4 ตัว'); };
+async function enter(c, asHost) {
+  if (!online || room) return; ['host', 'join'].forEach(i => $(i).disabled = true); let r;
+  try { r = await online.join(c); } catch { toast('เข้าห้องไม่ได้ ลองอีกครั้ง'); return; } finally { ['host', 'join'].forEach(i => $(i).disabled = false); }
+  room = r; host = asHost; code = c; two = false; noHost = 0; stale = 0; joined = performance.now(); remote = {};
+  lob = { job: lob.job, map: lob.map, mode: lob.mode, ph: 'lobby', slots: [], gid: 0 };
+  room.set({ nm: me.nm, lk: me.lk, co: me.co, jt: Date.now(), host: asHost ? 1 : 0, lob: asHost ? lob : null, st: null, i: null });
+  if (asHost) syncLobby(); try { history.replaceState(null, '', '#' + 'r-' + c.toLowerCase()); } catch {}
+  openLobby();
+}
+function leave(msg) {
+  if (room) { room.leave(); online?.advertise?.(null); try { history.replaceState(null, '', location.pathname + location.search); } catch {} }
+  room = null; host = false; G = null; snap = null; Snd.music(-1); show('menu'); demo(); if (msg) toast(msg);
+}
+function listOpen() {
+  if (screen !== 'menu' || !online) return; const rs = online.open().filter(o => o && /^[A-Z0-9]{4}$/.test(o.c)).slice(0, 5), k = JSON.stringify(rs); if (k === listOpen.k) return; listOpen.k = k;
+  $('open').replaceChildren(...rs.map(o => el('button', { onclick: () => enter(o.c, false) }, `ห้อง ${o.c} · ${Sim.JOBS[inR(o.j, 4)].name}`, el('span', { textContent: `${inR(o.n, 5)}/4` }))));
+}
+Net.connect().then(n => {
+  online = n; $('host').disabled = $('join').disabled = !n;
+  $('netmsg').textContent = n ? 'ส่งรหัสห้องให้เพื่อน หรือเลือกห้องที่เปิดอยู่ด้านล่าง' : 'ตอนนี้ต่อออนไลน์ไม่ได้ ยังเล่นเครื่องเดียวกันได้ 2 คน';
+  const h = /^#r-([a-z0-9]{4})$/i.exec(location.hash); if (n && h && screen === 'menu') enter(h[1].toUpperCase(), false);
+});
+
+// ---------- lobby ----------
+const peers = () => room ? room.peers() : [], hostPeer = () => peers().filter(p => p.d.host === 1).sort((a, b) => num(a.d.jt) - num(b.d.jt))[0];
+const myId = () => room ? peers().find(p => p.me)?.id : 'me';
+const info = id => { if (!room) return id === 'p2' ? who2() : me; const p = peers().find(p => p.id === id); if (!p) return null; return { nm: String(p.d.nm || 'เพื่อน').slice(0, 12), lk: inR(p.d.lk, 6), co: inR(p.d.co, 6) }; };
+function openLobby() { show('lobby'); lastUi = ''; loadMap(); paintLobby(); }
+let shown = ''; function loadMap(j = lob.job, m = lob.map) { if (shown !== j + '/' + m) { shown = j + '/' + m; View.load(j, m); } document.body.style.setProperty('--job', Sim.JOBS[j].color); }
+function setLob(p) { if (!host) return; lob = { ...lob, ...p }; syncLobby(); loadMap(); paintLobby(); }
+function syncLobby() {
+  if (!room || !host) return; const ids = peers().filter(p => p.d.nm || p.me).map(p => p.id);
+  let slots = lob.slots.map(s => ids.includes(s) ? s : lob.ph === 'play' ? null : undefined).filter(s => s !== undefined);
+  if (lob.ph !== 'play') { const mine = myId(); ids.sort((a, b) => (b === mine) - (a === mine)); ids.forEach(i => { if (!slots.includes(i) && slots.length < 4) slots.push(i); }); }
+  lob = { ...lob, slots }; const k = JSON.stringify(lob); if (k !== syncLobby.k) { syncLobby.k = k; room.set({ lob, host: 1 }); online.advertise?.(lob.ph === 'lobby' && slots.length < 4 ? { c: code, j: lob.job, n: slots.length } : null); }
+}
+function paintLobby() {
+  const cs = lob.slots.map(s => s && info(s)), k = JSON.stringify([lob, cs, host, two, code, !!room]); if (k === lastUi) return; lastUi = k;
+  const J = Sim.JOBS[lob.job], ro = host ? '' : 'ro', b = (sel, fn, ...c) => { const x = el('button', { className: ro, onclick: () => host && fn() }, ...c); x.setAttribute('aria-pressed', sel); return x; };
+  $('lobt').textContent = room ? 'ห้องพักพนักงาน' : 'เลือกกะ'; $('codeb').hidden = !room; $('codeb').textContent = code;
+  $('crew').replaceChildren(...[0, 1, 2, 3].filter(i => room || i < 2).map(i => cs[i] ? el('div', {}, pic('who', cs[i].lk << 3 | cs[i].co), cs[i].nm) : el('div', { className: 'none', textContent: 'ว่าง' })));
+  $('jobs').replaceChildren(...Sim.JOBS.map((j, i) => { const x = b(i === lob.job, () => setLob({ job: i, map: 0 }), el('b', { textContent: j.name }), el('span', { textContent: j.tag })); x.style.setProperty('--c', ['#0f7f8d', '#bf5410', '#c23370', '#b92d1f'][i]); return x; }));
+  $('maps').replaceChildren(...J.maps.map((m, i) => { const s = best[`${lob.job}/${i}`] || 0; return b(i === lob.map, () => setLob({ map: i }), m.name, el('span', { textContent: m.twist }), el('span', { textContent: s ? `ดีสุด ${s} ดาว` : 'ยังไม่มีดาว' })); }));
+  $('modes').replaceChildren(...Sim.MODES.map((m, i) => b(i === lob.mode, () => setLob({ mode: i }), m.name, el('span', { textContent: m.desc }))));
+  $('how').replaceChildren(...J.steps.map((s, i) => el('li', {}, el('i', {}, ...J.show[i].map(c => pic(c))), s)));
+  $('start').hidden = !host; $('waitm').hidden = host; $('two').hidden = !!room || matchMedia('(pointer:coarse)').matches && !two; $('two').textContent = two ? 'เอาคนที่ 2 ออก' : 'เพิ่มคนที่ 2';
+  $('start').disabled = lob.mode === 1 && cs.filter(Boolean).length < 2; $('start').textContent = $('start').disabled ? 'แข่งทีมต้องมี 2 คน' : 'เริ่มกะ';
+}
+$('back').onclick = () => leave();
+$('two').onclick = () => { two = !two; setLob({ slots: two ? ['me', 'p2'] : ['me'] }); };
+$('codeb').onclick = () => navigator.clipboard?.writeText(code).then(() => toast('คัดลอกรหัสแล้ว ส่งให้เพื่อนได้เลย'), () => toast('รหัสห้องคือ ' + code));
+$('start').onclick = () => { if (!host) return; if (room) syncLobby(); lob = { ...lob, slots: lob.slots.filter(Boolean), ph: 'play', gid: Date.now() }; syncLobby(); begin(); };
+
+// ---------- a shift ----------
+function begin() {
+  loadMap(); const L = Sim.level(lob.job, lob.map); bodies = []; remote = {}; floats = []; evSeen = 0; snap = null; clock = -3.5; acc = 0; stale = 0; lastSt = null;
+  lob.slots.forEach((id, n) => { if (id === myId() || id === 'p2') { const b = Sim.newBody(...L.spawns[n]); Object.assign(b, { slot: n, dev: id === 'p2' ? 1 : 0, g: 0, t: 0, w: 0 }); bodies.push(b); } });
+  G = host ? Sim.create(lob.job, lob.map, lob.mode, lob.slots.length, Date.now() % 1e9) : null; if (G) snap = Sim.snapshot(G);
+  $('orders').replaceChildren(); ordEls.clear(); show('play'); Snd.boot(); Snd.music(lob.job); begin.n = 4; if (!bodies.length) toast('กะเริ่มแล้ว ดูไปก่อน รอบหน้าได้ลงงาน');
+}
+function finish() {
+  show('end'); Snd.music(-1); const s = snap || { sc: [0, 0], d: 0, m: 0, n: [] }, T = Sim.targets(lob.slots.length), team = lob.mode === 1, ot = lob.mode === 2;
+  const stars = team ? 0 : ot ? [70, 150, 240].filter(v => s.t >= v).length : T.filter(v => s.sc[0] >= v).length;
+  $('endt').textContent = team ? s.sc[0] === s.sc[1] ? 'เสมอกัน' : s.sc[0] > s.sc[1] ? 'ทีมแดงชนะ' : 'ทีมฟ้าชนะ' : ['โดนหักเงินเดือน', 'ผ่านทดลองงาน', 'พนักงานดีเด่น', 'เลื่อนขั้นเลย'][stars];
+  $('ends').innerHTML = team ? '' : [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="${i < stars ? '#ffc21a' : '#ddd7e8'}" d="M12 1.8l3 6.7 7.2.8-5.4 4.9 1.5 7.2L12 17.8l-6.3 3.6 1.5-7.2L1.8 9.3l7.2-.8z"/></svg>`).join('');
+  $('ends').hidden = team; for (let i = 0; i < stars; i++) setTimeout(() => Snd.play('star'), 300 + i * 250);
+  $('endv').textContent = team ? `${s.sc[0]} : ${s.sc[1]}` : `฿${s.sc[0]}`;
+  const row = (a, b) => [el('dt', { textContent: a }), el('dd', { textContent: b })];
+  $('endd').replaceChildren(...[...row('ส่งงานสำเร็จ', s.d), ...row('ลูกค้าหนี', s.m), ...ot ? row('อยู่รอด', mmss(s.t)) : team ? [] : stars < 3 ? row('ดาวถัดไป', '฿' + T[stars]) : [], ...lob.slots.flatMap((id, i) => row((info(id)?.nm || 'ออกไปแล้ว') + (team ? i % 2 ? ' (ฟ้า)' : ' (แดง)' : ''), `ส่ง ${num(s.n?.[i])}`))]);
+  $('again').hidden = !host; $('endw').hidden = host; const k = `${lob.job}/${lob.map}`; if (stars > (best[k] || 0)) { best[k] = stars; store.set('best', best); }
+}
+$('again').onclick = () => { if (!host) return; lob = { ...lob, ph: 'lobby', slots: lob.slots.filter(Boolean) }; G = null; if (room) room.set({ st: null }); syncLobby(); openLobby(); };
+let quitAt = 0; $('quit').onclick = () => { if (performance.now() - quitAt > 2500) { quitAt = performance.now(); return toast('กด ✕ อีกครั้งเพื่อออกจากกะ'); } if (room) leave(); else { G = null; lob.ph = 'lobby'; Snd.music(-1); openLobby(); } };
+const muteIcon = () => { $('mute').innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>${Snd.on ? '<path d="M17 8.5a5 5 0 010 7"/>' : '<path d="M17 9l5 6m0-6l-5 6"/>'}</svg>`; $('mute').setAttribute('aria-label', Snd.on ? 'ปิดเสียง' : 'เปิดเสียง'); };
+$('mute').onclick = () => { Snd.toggle(); muteIcon(); };
+
+// ---------- controls ----------
+const keys = {}, touch = { x: 0, y: 0, w: 0 }, press = [{ g: 0, t: 0, d: 0 }, { g: 0, t: 0, d: 0 }];
+const MAP = { Space: [0, 'g'], KeyQ: [0, 't'], ShiftLeft: [0, 'd'], Enter: [1, 'g'], NumpadEnter: [1, 'g'], Period: [1, 't'], ShiftRight: [1, 'd'] };
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || screen !== 'play') return; if (/^(Arrow|Space|Enter|Slash|Period)/.test(e.code)) e.preventDefault();
+  if (!e.repeat && MAP[e.code]) { const [d, k] = MAP[e.code]; press[bodies.length > 1 ? d : 0][k] = 1; } keys[e.code] = 1;
+});
+addEventListener('keyup', e => { keys[e.code] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
+addEventListener('pointerdown', e => { Snd.boot(); if (e.pointerType === 'touch') document.body.classList.add('touch'); }, true);
+if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
+{ const s = $('stick'), k = s.firstElementChild; let id = null, ox = 0, oy = 0;
+  const mv = e => { if (e.pointerId !== id) return; let x = (e.clientX - ox) / 48, y = (e.clientY - oy) / 48; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } touch.x = x; touch.y = y; k.style.setProperty('--x', x * 36 + 'px'); k.style.setProperty('--y', y * 36 + 'px'); };
+  s.onpointerdown = e => { id = e.pointerId; s.setPointerCapture(id); const r = s.getBoundingClientRect(); ox = e.clientX; oy = e.clientY; k.style.left = ox - r.left + 'px'; k.style.bottom = r.bottom - oy + 'px'; mv(e); }; s.onpointermove = mv;
+  s.onpointerup = s.onpointercancel = e => { if (e.pointerId !== id) return; id = null; touch.x = touch.y = 0; k.style.cssText = ''; };
+  document.querySelectorAll('#btns button').forEach(b => { const a = b.dataset.b; b.onpointerdown = e => { e.preventDefault(); if (a === 'w') touch.w = 1; else press[0][a] = 1; }; b.onpointerup = b.onpointercancel = b.onpointerleave = () => { if (a === 'w') touch.w = 0; }; }); }
+addEventListener('contextmenu', e => { if (screen === 'play') e.preventDefault(); });
+function read(b) {
+  const solo = bodies.length < 2, A = b.dev === 0, w = A && keys.KeyW || (solo || !A) && keys.ArrowUp, s = A && keys.KeyS || (solo || !A) && keys.ArrowDown, a = A && keys.KeyA || (solo || !A) && keys.ArrowLeft, d = A && keys.KeyD || (solo || !A) && keys.ArrowRight;
+  let x = (d ? 1 : 0) - (a ? 1 : 0), y = (s ? 1 : 0) - (w ? 1 : 0), wk = A && keys.KeyE || (solo || !A) && keys.Slash; if (A && !x && !y) { x = touch.x; y = touch.y; } if (A && touch.w) wk = 1;
+  const p = press[b.dev], o = { x, y, w: wk ? 1 : 0, g: p.g, t: p.t, dash: p.d }; p.g = p.t = p.d = 0; return o;
+}
+
+// ---------- words for whatever is in front of you ----------
+const FL = { a: 'ทิวลิปแดง', b: 'ทานตะวัน', c: 'ลาเวนเดอร์' }, CL = { a: 'เสื้อขาว', b: 'ถุงเท้าชมพู', c: 'ผ้าขนหนูฟ้า' }, GD = { a: 'โคมไฟ', b: 'หุ่นยนต์', c: 'หนังสือ', d: 'แก้ว' }, PT = { r: 'สีแดง', y: 'สีเหลือง', b: 'สีน้ำเงิน' };
+const srcName = c => c === 'K' ? 'กล่องเปล่า' : c === 't0' ? 'ยางแบน' : c === 'e0' ? 'เศษเหล็ก' : c[0] === 'l' ? CL[c[1]] : c[0] === 'g' ? GD[c[1]] : c[0] === 's' ? 'เมล็ด' + FL[c[1]] : PT[c[1]];
+function hint(b, h) {
+  const L = View.L, s = Sim.target(L, b); if (!s) return h ? 'หยิบ/วาง: วางลงพื้น · โยน: ปาไปข้างหน้า' : ''; const q = snap.s.find(q => q[0] === s.n) || [0, 0, 0, ''], it = q[3] ? q[3].split(',') : [], k = s.k, job = L.job;
+  if (k === 'src') return h ? '' : 'หยิบ ' + srcName(s.a);
+  if (k === 'washer' || k === 'dryer') { const n = k === 'washer' ? 'เครื่องซัก' : 'เครื่องอบ'; return q[1] === 1 ? n + 'กำลังทำงาน' : q[1] === 2 ? h ? 'มือไม่ว่าง' : 'หยิบผ้าออก' : h ? (h[0] === 'l' && h[2] === (k === 'washer' ? '0' : '1') ? 'ใส่' + n : n === 'เครื่องซัก' ? 'ใส่ได้เฉพาะผ้าที่ยังไม่ซัก' : 'ใส่ได้เฉพาะผ้าเปียก') : it.length ? 'ทำงาน: เปิด' + n : n + ' ใส่ได้ 2 ชิ้น'; }
+  if (Sim.HOLD[k]) { const p = Sim.process(job, s, it[0]); if (p) return 'กดทำงานค้างไว้'; if (it.length) return h ? Sim.combine(h, it[0]) ? 'รวมกัน' : '' : 'หยิบขึ้น'; if (h && k !== 'table') return Sim.process(job, s, h) ? 'วาง' : { work: { wash: 'โต๊ะพับ รับผ้าแห้ง', ware: 'เครื่องปิดเทป รับกล่องที่ใส่ของแล้ว', bloom: 'โต๊ะริบบิ้น รับดอกไม้' }[job.id], stamp: 'แท่นตีตรา รับกล่องที่ปิดเทปแล้ว', pump: 'ปั๊มลม รับยางแบน', weld: 'แท่นเชื่อม รับเศษเหล็ก' }[k]; return h ? 'วาง' : ''; }
+  if (k === 'bin') return h && h[0] !== 'c' ? 'ทิ้ง' : ''; if (k === 'tap') return h && h[0] === 'c' ? 'หยิบ/วาง: เติมน้ำ' : 'ก๊อกน้ำ ถือบัวมาเติม'; if (k === 'out') return h ? 'ส่งงาน' : 'ช่องส่งงาน';
+  if (k === 'dock') return Sim.dockOpen(+s.a, clock) ? h ? 'ส่งขึ้นรถ' : 'ประตูรถเปิดอยู่' : 'ประตูปิด รอไฟเขียว';
+  if (k === 'plot') return [h && h[0] === 's' ? 'ปลูก' : 'แปลงว่าง', h && h[0] === 'c' ? h === 'c0' ? 'น้ำหมด ไปเติมที่ก๊อก' : 'กดทำงานค้างเพื่อรดน้ำ' : 'ต้องรดน้ำ', 'กำลังโต', 'เก็บดอกไม้', 'เหี่ยวแล้ว ถอนไปทิ้ง'][q[1]];
+  if (k === 'bay') return !it.length ? 'รอรถคันถัดไป' : it.every(c => c[0] === '!') ? 'กดทำงานค้างเพื่อขันน็อตส่งมอบ' : h && it.includes(h) ? 'ใส่ให้รถ' : 'รถยังขาดของอยู่'; return '';
+}
+
+// ---------- on-screen info ----------
+const mmss = s => { s = Math.max(0, Math.ceil(num(s))); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; }, ordEls = new Map();
+function needIcons(n) { if (/^[!tep]/.test(n)) return n.split(',').map(c => [c.replace('!', ''), c[0] === '!']); if (n[0] === 'F') return [...n.slice(1)].map(c => ['F' + c, 0]); if (n[0] === 'Z') return [...n.slice(1, -1)].map(c => ['g' + c, 0]); return [...n.slice(1)].map(c => ['f' + c, 0]); }
+function hud() {
+  const s = snap; $('time').textContent = mmss(s.l); $('time').classList.toggle('low', s.l < 20);
+  const team = lob.mode === 1; $('score').textContent = team ? `${s.sc[0]} : ${s.sc[1]}` : '฿' + s.sc[0];
+  if (lob.mode === 0) { const T = Sim.targets(lob.slots.length); $('stars').innerHTML = `<i style="width:${Math.min(100, num(s.sc[0]) / T[2] * 100)}%"></i>` + T.slice(0, 2).map(v => `<u style="left:${v / T[2] * 100}%"></u>`).join(''); } $('stars').hidden = lob.mode !== 0;
+  const seen = new Set();
+  s.o.forEach(o => {
+    seen.add(o[0]); let e = ordEls.get(o[0]);
+    if (!e || e.need !== o[1]) { const n = el('div', { className: 'ord' }), d = el('div', {}, ...needIcons(o[1]).map(([c, k]) => { const i = pic(c); if (k) i.className = 'ok'; return i; })); let lab = null; if (o[1][0] === 'Z') { const z = o[1].slice(-1); lab = el('p', { textContent: { 1: 'รถแดง', 2: 'รถฟ้า', 3: 'รถเขียว' }[z] }); lab.style.background = { 1: '#c92f26', 2: '#1f66c0', 3: '#1c7f43' }[z]; } else if (o[4]) { lab = el('p', { textContent: 'ช่อง ' + o[4] }); lab.style.background = '#4b5763'; } if (lab) n.append(lab); n.append(d, el('i')); if (e) { e.n.replaceWith(n); n.style.animation = 'none'; } else $('orders').append(n); e = { need: o[1], n }; ordEls.set(o[0], e); }
+    const k = o[2] / o[3]; e.n.lastChild.style.cssText = `--w:${Math.max(0, k * 100)}%;--k:${k > .5 ? '#2fae4e' : k > .22 ? '#f59f00' : '#e8372c'}`; e.n.classList.toggle('hot', k < .15);
+  });
+  ordEls.forEach((e, k) => { if (!seen.has(k)) { e.n.remove(); ordEls.delete(k); } });
+}
+const ov = $('ov'), cx = ov.getContext('2d'); let dpr = 1; const pics = {};
+const small = c => { if (!pics[c]) { pics[c] = new Image(); pics[c].src = View.icon(c); } return pics[c]; };
+function overlay(who, dt) {
+  const W = innerWidth, H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2); if (ov.width !== Math.round(W * dpr) || ov.height !== Math.round(H * dpr)) { ov.width = Math.round(W * dpr); ov.height = Math.round(H * dpr); }
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H); if (screen !== 'play' && screen !== 'end' || !snap) return;
+  const L = View.L, [ax] = View.project(0, 0, L.H / 2), [bx] = View.project(L.W, 0, L.H / 2), u = Math.max(26, (bx - ax) / L.W), t = performance.now() / 1000;
+  const bar = (x, y, p, c) => { const w = u * .95, h = Math.max(7, u * .16); cx.fillStyle = '#26203a'; cx.beginPath(); cx.roundRect(x - w / 2 - 2, y - 2, w + 4, h + 4, h); cx.fill(); cx.fillStyle = c; cx.beginPath(); cx.roundRect(x - w / 2, y, Math.max(h, w * Math.min(1, p)), h, h); cx.fill(); };
+  const bubble = (x, y, codes) => { const z = u * .62, w = codes.length * z + 8; cx.fillStyle = '#fff'; cx.beginPath(); cx.roundRect(x - w / 2, y - z - 4, w, z + 8, 9); cx.fill(); codes.forEach(([c, d], i) => { cx.globalAlpha = d ? .3 : 1; const im = small(c); if (im.complete) cx.drawImage(im, x - w / 2 + 4 + i * z, y - z, z, z); cx.globalAlpha = 1; if (d) { cx.strokeStyle = '#1c9a4b'; cx.lineWidth = 4; cx.beginPath(); const a = x - w / 2 + 4 + i * z; cx.moveTo(a + z * .25, y - z * .45); cx.lineTo(a + z * .45, y - z * .25); cx.lineTo(a + z * .8, y - z * .75); cx.stroke(); } }); };
+  const mark = (x, y, s, c) => { const r = u * .24; cx.fillStyle = c; cx.beginPath(); cx.arc(x, y + Math.sin(t * 7) * 3, r, 0, 7); cx.fill(); cx.fillStyle = '#fff'; cx.font = `600 ${r * 1.5}px Mitr`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(s, x, y + 1 + Math.sin(t * 7) * 3); };
+  snap.s.forEach(q => {
+    const s = L.st[q[0]]; if (!s) return; const X = s.x + s.w / 2, Z = s.y + s.h / 2, [x, y] = View.project(X, s.k === 'bay' ? 1.5 : 1.25, Z), it = q[3] ? q[3].split(',') : [];
+    if (s.k === 'washer' || s.k === 'dryer') { if (q[1] === 1) bar(x, y, q[2], s.k === 'washer' ? '#5fd0f5' : '#ffb35c'); if (q[1] === 0 && it.length) bubble(x, y, it.map(c => [c, 0])); if (q[1] === 2 && it[0] !== 'lx') { if (s.k === 'dryer' && q[2] > .35) { if (q[2] < .7 || t * 5 % 1 < .6) mark(x, y - 6, '!', '#e8372c'); bar(x, y + u * .3, q[2], '#e8372c'); } else mark(x, y - 6, '✓', '#1c9a4b'); } }
+    else if (s.k === 'plot') { const [a, b] = View.project(X, 1.5, Z); if (q[1] === 1) q[2] ? bar(a, b, q[2], '#5fd0f5') : bubble(a, b + 6, [['c3', 0]]); if (q[1] === 2) bar(a, b, q[2], '#7ddb6b'); if (q[1] === 3 && q[2] > .55) mark(a, b - 8, '!', '#e8372c'); }
+    else if (s.k === 'bay') { if (it.length) { const all = it.every(c => c[0] === '!'); if (all) q[2] ? bar(x, y, q[2], '#ffd84d') : mark(x, y - 6, '✓', '#1c9a4b'); else bubble(x, y, needIcons(q[3])); } }
+    else if (q[2] > 0) bar(x, y, q[2], '#ffd84d');
+  });
+  if (snap.c && snap.c[1] > .8) { const s = L.st[snap.c[0]], [x, y] = View.project(s.x + .5, 1.9, s.y + .5); bar(x, y - 12, (snap.c[1] - .8) / 4.7, '#e8372c'); }
+  const mine = bodies[0]; bodies.forEach(b => { if (b.dead > 0 || clock < -9) return; const s = Sim.target(L, b); if (!s) return; const top = s.k === 'bay' ? .12 : s.k === 'plot' ? .45 : .7, P = [[0, 0], [s.w, 0], [s.w, s.h], [0, s.h]].map(c => View.project(s.x + c[0], top, s.y + c[1])); cx.strokeStyle = '#fff'; cx.lineWidth = Math.max(3, u * .07); cx.lineJoin = 'round'; cx.beginPath(); P.forEach((p, i) => i ? cx.lineTo(...p) : cx.moveTo(...p)); cx.closePath(); cx.stroke(); });
+  if (lob.slots.length > 1) who.forEach((p, i) => { if (!p || p.z > 0) return; const [x, y] = View.project(p.x, 1.45, p.y); cx.font = '500 14px Mitr'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const w = cx.measureText(p.nm).width + 14; cx.fillStyle = lob.mode === 1 ? i % 2 ? '#1f66c0' : '#c92f26' : p.me ? '#26203a' : 'rgb(38 32 58/.62)'; cx.beginPath(); cx.roundRect(x - w / 2, y - 22, w, 21, 7); cx.fill(); cx.fillStyle = '#fff'; cx.fillText(p.nm, x, y - 11); });
+  floats = floats.filter(f => (f.t += dt) < 1.4); floats.forEach(f => { const [x, y] = View.project(f.x, 1.5 + f.t, f.y); cx.font = `600 ${Math.round(u * .62)}px Mitr`; cx.textAlign = 'center'; cx.lineWidth = 6; cx.strokeStyle = '#26203a'; cx.lineJoin = 'round'; cx.globalAlpha = Math.min(1, (1.4 - f.t) * 3); cx.strokeText(f.s, x, y); cx.fillStyle = f.c; cx.fillText(f.s, x, y); cx.globalAlpha = 1; });
+}
+const FXC = { cash: ['#ffd84d', '#ffffff', '#ff7ba5'], done: ['#ffffff', '#ffd84d'], ding: ['#ffffff', '#8fe3ff'], bad: ['#6b5a48', '#8d8468'], splash: ['#8fdcf5', '#ffffff'], water: ['#5fd0f5'], shoo: ['#2f3142', '#454860'] };
+function events() {
+  for (const e of snap.e) { if (e[0] <= evSeen) continue; evSeen = e[0]; const [, k, x, y, v] = e; Snd.play(k); if (FXC[k] && x) View.burst(x, .9, y, FXC[k], k === 'cash' ? 26 : 9, k === 'cash' ? 4 : 2.4);
+    if (k === 'cash') floats.push({ x, y, t: 0, s: '+฿' + num(v), c: '#ffd84d' }); if (k === 'miss') floats.push({ x, y, t: 0, s: 'ลูกค้าหนี!', c: '#ff8d85' }); if (k === 'crow') toast('นกมาแล้ว วิ่งไปไล่เร็ว'); }
+}
+
+// ---------- frame ----------
+const CK = v => typeof v === 'string' && v.length < 9 ? v : '';
+function okSnap(s) { return s && typeof s === 'object' && [s.s, s.f, s.o, s.e, s.h, s.sc].every(Array.isArray) && s.s.every(q => Array.isArray(q) && View.L.st[q[0]]) && s.f.every(Array.isArray) && s.o.every(o => Array.isArray(o) && typeof o[1] === 'string'); }
+function play(dt) {
+  const L = View.L, before = clock;
+  if (host && G) clock = G.t; else { clock += dt; if (snap) clock += (snap.t - clock) * Math.min(1, dt * (Math.abs(snap.t - clock) > .5 ? 20 : 1.2)); }
+  // everyone's bodies
+  const seen = {}; if (room) peers().forEach(p => seen[p.id] = p);
+  const mine = Object.fromEntries(bodies.map(b => [b.slot, b])), others = [];
+  lob.slots.forEach((id, n) => { if (!id || mine[n]) return; const i = seen[id]?.d.i; if (!Array.isArray(i)) { if (!seen[id]) delete remote[n]; return; } if (i[9] !== lob.gid) return; const r = remote[n] ||= { x: num(i[0]), y: num(i[1]) }; Object.assign(r, { tx: Math.max(-1, Math.min(L.W + 1, num(i[0]))), ty: Math.max(-1, Math.min(L.H + 1, num(i[1]))), dx: num(i[2]), dy: num(i[3], 1), w: i[4], g: num(i[5]), t: num(i[6]), z: num(i[7]) }); const px = r.x, py = r.y, k = Math.hypot(r.tx - r.x, r.ty - r.y) > 2.5 ? 1 : Math.min(1, dt * 14); r.x += (r.tx - r.x) * k; r.y += (r.ty - r.y) * k; r.mv = Math.hypot(r.x - px, r.y - py) / dt > .8; r.z = r.z > 0 ? Math.max(.01, (r.zz = (r.zz ?? 1.5) - dt)) : (r.zz = undefined, 0); others.push(r); });
+  const n = Math.min(4, Math.ceil(dt / (1 / 60) - .01)) || 1;
+  bodies.forEach(b => { const i = clock >= 0 && !snap?.x ? read(b) : { x: 0, y: 0 }; if (i.dash && b.cd <= 0) { Snd.play('dash'); View.burst(b.x, .1, b.y, ['#ffffff'], 5, 1.5); } if (clock >= 0) for (let q = 0; q < n; q++) { Sim.move(L, b, i, dt / n, clock + dt * q / n, [...others, ...bodies.filter(o => o !== b && !o.dead)]); i.dash = 0; } b.w = i.w || 0; b.g += i.g || 0; b.t += i.t || 0; b.mv = Math.hypot(i.x, i.y) > .2; if (b.tele) { b.tele = 0; Snd.play('tele'); View.burst(b.x, .5, b.y, ['#ff7bf0', '#5de3ff'], 14); } if (b.dead > 1.48) { Snd.play('splash'); View.burst(b.x, 0, b.y, FXC.splash, 14); } });
+  const now = performance.now();
+  if (room && bodies[0] && now - sent > 33) { const b = bodies[0], r = v => Math.round(v * 100) / 100; room.set({ i: [r(b.x), r(b.y), r(b.dx), r(b.dy), b.w, b.g, b.t, b.dead > 0 ? 1 : 0, 0, lob.gid] }); }
+  if (host && G) {
+    acc = Math.min(.25, acc + dt); const inp = lob.slots.map((id, s) => { const b = mine[s]; if (b) return { x: b.x, y: b.y, dx: b.dx, dy: b.dy, w: b.w, g: b.g, t: b.t, z: b.dead > 0 }; const r = remote[s]; return id && seen[id] && r ? { x: r.tx, y: r.ty, dx: r.dx, dy: r.dy, w: r.w, g: r.g, t: r.t, z: r.z > 0 } : null; });
+    while (acc >= 1 / 60) { Sim.step(G, 1 / 60, inp); acc -= 1 / 60; } snap = Sim.snapshot(G);
+    if (room && now - sent > 33) room.set({ st: { ...snap, g: lob.gid } });
+  } else if (room) { const s = hostPeer()?.d.st; if (s && s !== lastSt && s.g === lob.gid && okSnap(s)) { lastSt = s; snap = s; stale = 0; if (evSeen === 0 && s.t > 2) evSeen = s.e.at(-1)?.[0] || 0; } else stale += dt; }
+  if (now - sent > 33) sent = now;
+  const c = Math.ceil(-clock); $('count').textContent = stale > 2.5 ? '' : clock < 0 && c <= 3 ? c : clock < .7 && clock >= 0 ? 'ลุย!' : ''; if (clock < 0 && c < begin.n && c <= 3) { begin.n = c; Snd.play('tick'); } if (before < 0 && clock >= 0) Snd.play('go'); if (stale > 2.5 && stale - dt <= 2.5) toast('กำลังรอหัวหน้าห้อง…');
+  const who = lob.slots.map((id, s) => { const b = mine[s] || remote[s], f = id && info(id); return b && f ? { x: b.x, y: b.y, dx: b.dx, dy: b.dy, look: f.lk, color: f.co, nm: f.nm, h: CK(snap?.h[s]), z: mine[s] ? b.dead : b.z, moving: b.mv, working: b.w && !b.mv, me: s === bodies[0]?.slot } : null; });
+  if (snap) { events(); hud(); const h = bodies[0] && clock > 0 ? hint(bodies[0], CK(snap.h[bodies[0].slot])) : clock < 0 && !document.body.classList.contains('touch') ? bodies.length > 1 ? 'ซ้าย: WASD, Space หยิบ, E ทำงาน, Q โยน, Shift พุ่ง   |   ขวา: ลูกศร, Enter, /, จุด, Shift ขวา' : 'WASD เดิน · Space หยิบ/วาง · E ทำงาน · Q โยน · Shift พุ่ง' : ''; if ($('hint').textContent !== h) $('hint').textContent = h; Snd.music(lob.job, snap.l < 25 ? 1.25 : 1); if (snap.x) { if (host && room) { room.set({ st: { ...snap, g: lob.gid } }); lob = { ...lob, ph: 'end' }; syncLobby(); } finish(); } }
+  return who;
+}
+const EMPTY = { s: [], f: [], o: [], e: [], h: [], sc: [0, 0], c: 0 };
+function demo() { const o = attract++; loadMap(o % 4, (o >> 2) % 2); demo.t = 0; }
+function idle(now) { const L = View.L, J = L.job; return L.spawns.map((s, i) => { const a = now * .7 + i * 1.6; return { x: s[0] + Math.sin(a) * .5, y: s[1] + Math.cos(a) * .3, dx: Math.cos(a), dy: -Math.sin(a), look: i ? (me.lk + i) % 6 : me.lk, color: i ? (me.co + i) % 6 : me.co, h: J.show[i][0], moving: 1 }; }); }
+function roomTick(dt) {
+  if (!room) return; if (room.lost?.()) return leave('หลุดจากห้อง ลองเข้าใหม่อีกครั้ง'); const h = hostPeer();
+  if (host) { if (h && !h.me && num(h.d.jt) < num(peers().find(p => p.me)?.d.jt, 1e15)) { host = false; room.set({ host: 0, st: null, lob: null }); G = null; } else syncLobby(); }
+  if (!host) {
+    if (h) {
+      noHost = 0; const l = h.d.lob; if (l && typeof l === 'object' && Array.isArray(l.slots)) {
+        const was = lob; lob = { job: inR(l.job, 4), map: inR(l.map, 2), mode: inR(l.mode, 3), ph: l.ph, slots: l.slots.slice(0, 4), gid: num(l.gid) };
+        if (lob.ph === 'play' && lob.gid !== was.gid) begin(); else if (lob.ph === 'lobby' && screen !== 'lobby') { Snd.music(-1); openLobby(); } else if (lob.ph === 'end' && screen === 'play' && stale > 1) finish(); if (screen === 'lobby') loadMap();
+      }
+    } else if ((noHost += dt) > 2.5) {
+      if (!lob.slots.length && performance.now() - joined < 9000) return leave('ไม่พบห้อง ' + code);
+      const first = peers().slice().sort((a, b) => num(a.d.jt) - num(b.d.jt) || (a.id < b.id ? -1 : 1))[0];
+      if (first?.me) { host = true; noHost = 0; G = null; syncLobby.k = ''; lob = { ...lob, ph: 'lobby', slots: [] }; syncLobby(); Snd.music(-1); openLobby(); toast('หัวหน้าห้องออกไป คุณรับช่วงต่อ'); }
+    }
+  }
+  if (screen === 'lobby') paintLobby();
+}
+function rect() {
+  const w = innerWidth, h = innerHeight, port = w <= 820 && h > w;
+  if (screen === 'play' || screen === 'end') return port ? { l: 4, r: 4, t: 150, b: 200 } : document.body.classList.contains('touch') ? { l: 40, r: 196, t: h * .15, b: 10 } : { l: 14, r: 14, t: Math.min(96, h * .17), b: 56 };
+  const p = $(screen).offsetWidth; return port ? { l: 6, r: 6, t: 10, b: h * .67 } : { l: Math.min(p, w * .7) + 16, r: 16, t: 24, b: 24 };
+}
+function frame(ms) {
+  requestAnimationFrame(frame); const dt = Math.min(.1, Math.max(.001, (ms - prev) / 1000)), now = ms / 1000; prev = ms;
+  try {
+    roomTick(dt); let who, st = EMPTY, t = now;
+    if (screen === 'play') { who = play(dt); st = snap || EMPTY; t = clock; if (screen === 'end') st = snap; frame.who = who; }
+    else if (screen === 'end') { who = frame.who || []; st = snap || EMPTY; t = clock; }
+    else { if (screen === 'menu' && (demo.t += dt) > 9) demo(); who = idle(now); listOpen(); }
+    View.draw(st, who, t, dt, now, rect()); overlay(who, dt);
+  } catch (e) { if (!frame.err) { frame.err = 1; console.error(e); } }
+}
+View.init($('gl')); paintMe(); muteIcon(); demo(); requestAnimationFrame(frame);
+// keep the lobby alive when a new version of the page loads
+window.claude?.hot?.snapshot?.(() => ({ code: room ? code : '' }));
+self.ptj = { get s() { return { screen, lob, snap, clock, host, bodies, G, code, peers: peers().length }; } };
+}

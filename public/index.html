@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Part Time Job</title>
+<meta name="claude:search" content="Part Time Job is a Thai-language 3D co-op party game about chaotic part-time shifts. One to four players share a small map, sort laundry, pack parcels, grow flowers or repair cars against the clock, online with a room code or on one keyboard. Bright toy-like maps with odd-headed workers; a frantic time-management multiplayer game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-s="menu">
+<canvas id="gl" aria-label="ฉากเกม"></canvas>
+<canvas id="ov" aria-hidden="true"></canvas>
+
+<main id="menu" class="side">
+  <div class="top"><h1>Part Time Job</h1><claude-share></claude-share></div>
+  <p class="lead">รับจ้างป่วนด้วยกัน 1 ถึง 4 คน เลือกอาชีพ แล้วทำกะให้รอด</p>
+  <div class="me">
+    <button id="lookL" class="sq" aria-label="ตัวก่อนหน้า">‹</button><img id="face" alt=""><button id="lookR" class="sq" aria-label="ตัวถัดไป">›</button>
+    <div class="grow"><label for="nick">ชื่อบนป้าย</label><input id="nick" maxlength="12" autocomplete="off"><div id="cols" class="cols"></div></div>
+  </div>
+  <button id="solo" class="big">เล่นเครื่องนี้</button>
+  <div class="online">
+    <button id="host" class="big alt" disabled>เปิดห้องออนไลน์</button>
+    <form id="joinf"><input id="code" maxlength="4" placeholder="รหัสห้อง" aria-label="รหัสห้อง" autocomplete="off" autocapitalize="characters"><button id="join" disabled>เข้าห้อง</button></form>
+    <p id="netmsg" class="small">กำลังเชื่อมต่อระบบออนไลน์…</p>
+    <div id="open"></div>
+  </div>
+</main>
+
+<main id="lobby" class="side wide">
+  <div class="top"><button id="back" class="sq" aria-label="กลับ">‹</button><h2 id="lobt">เลือกกะ</h2><button id="codeb" class="code" title="คัดลอกรหัส"></button></div>
+  <div id="crew" class="crew"></div>
+  <h3>อาชีพ</h3><div id="jobs" class="jobs"></div>
+  <h3>สถานที่</h3><div id="maps" class="maps"></div>
+  <h3>รูปแบบ</h3><div id="modes" class="maps"></div>
+  <h3>ใบสอนงาน</h3><ol id="how"></ol>
+  <div class="go"><button id="two" class="alt"></button><button id="start" class="big">เริ่มกะ</button><p id="waitm" class="small">รอหัวหน้าห้องเริ่มกะ</p></div>
+</main>
+
+<div id="hud">
+  <div id="orders"></div>
+  <div class="clock"><b id="score">0</b><span id="stars"></span><b id="time">2:30</b></div>
+  <div class="tools"><button id="mute" class="sq"></button><button id="quit" class="sq" aria-label="ออกจากกะ">✕</button></div>
+  <div id="hint"></div>
+  <div id="stick"><i></i></div>
+  <div id="btns"><button data-b="t">โยน</button><button data-b="w">ทำงาน</button><button data-b="d">พุ่ง</button><button data-b="g">หยิบ/วาง</button></div>
+</div>
+
+<div id="count" aria-live="assertive"></div>
+<section id="end"><div class="slip"><h2 id="endt"></h2><div id="ends"></div><div id="endv"></div><dl id="endd"></dl><button id="again" class="big">กลับไปเลือกกะ</button><p id="endw" class="small">รอหัวหน้าห้อง</p></div></section>
+<div id="toast" role="status"></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/net.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
