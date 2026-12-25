@@ -17,13 +17,25 @@ function rig(j, m) {
   const k = (kind, a) => q => q.s.k === kind && (a === undefined || q.s.a === a);
   return { G, u, run, k, face, tap: f => { const q = face(f); u.g++; run(.05); return q; }, hold: (f, s) => { face(f); u.w = 1; run(s); u.w = 0; run(.05); }, held: () => G.P[0].h };
 }
-const want = (G, need) => { G.ord = [{ id: 999, need, rem: 70, tot: 78, v: 0 }]; };
+const want = (G, need) => { const o = G.S.find(q => q.s.k === 'out'); G.ord = [{ id: 999, need, rem: 70, tot: 78, v: o && +o.s.a || 0 }]; };   // in the city: for the first address
 S.JOBS.forEach((job, j) => job.maps.forEach((map, m) => {
   map.g.forEach(r => assert.equal(r.length, map.g[0].length, map.name));
   const r = rig(j, m), { G, k, tap, hold, run, held } = r;
   assert(G.L.spawns.length === 4, 'spawns ' + map.name);
   G.S.forEach(q => { try { r.face(q); } catch (e) { console.log(map.name, e.message); } });                                 // everything reachable
-  if (job.id === 'pet') {
+  if (job.id === 'pizza') {
+    want(G, 'zab'); tap(k('src', 'd0')); tap(k('work')); hold(k('work'), 1.6); tap(k('work')); assert.equal(held(), 'y'); tap(k('oven')); assert.equal(held(), 'y', 'plain dough stays out of the oven');
+    tap(k('src', 'qb')); tap(k('src', 'qa')); assert.equal(held(), 'yab'); tap(k('oven')); assert(!held()); run(7.1); tap(k('oven')); assert.equal(held(), 'zab'); tap(k('out'));
+    const ov = G.S.find(k('oven')); ov.ph = 1; ov.i = ['ya']; run(23.5); assert.equal(ov.i[0], 'zx', 'burns when forgotten'); ov.ph = ov.p = 0; ov.i = [];
+  } else if (job.id === 'boba') {
+    want(G, 'Eb1'); tap(k('src', 'o0')); tap(k('pot')); run(6.1); assert.equal(G.S.find(k('pot')).i.length, 3, 'one pot, three scoops');
+    tap(k('src', 'C')); tap(k('pot')); assert.equal(held(), 'C', 'tea first'); tap(k('tea', 'b')); tap(k('pot')); assert.equal(held(), 'Cb1'); assert.equal(G.S.find(k('pot')).i.length, 2);
+    tap(k('work')); hold(k('work'), 1.3); tap(k('work')); assert.equal(held(), 'Eb1'); tap(k('out')); tap(k('src', 'C')); tap(k('tea', 'a')); tap(k('src', 'o2')); assert.equal(held(), 'Ca2'); tap(k('bin'));
+  } else if (job.id === 'noodle') {
+    want(G, 'Sc2'); const rack = G.S.find(k('rack')), n0 = rack.i.length; tap(k('src', 'Nc0')); tap(k('pot')); run(6.1); tap(k('rack')); assert.equal(held(), 'U1'); tap(k('pot')); assert.equal(held(), 'Uc0');
+    tap(k('src', 'G2')); tap(k('work')); hold(k('work'), 1.3); tap(k('work')); assert.equal(held(), 'Sc2'); tap(k('out')); assert.equal(rack.i.length, n0 - 1); run(6.3); tap(k('ret')); assert.equal(held(), 'U0', 'the bowl comes back dirty');
+    tap(k('bin')); assert.equal(held(), 'U0', 'bowls cannot be thrown away'); tap(k('sink')); hold(k('sink'), 1.7); tap(k('sink')); assert.equal(held(), 'U1'); tap(k('rack')); assert.equal(rack.i.length, n0);
+  } else if (job.id === 'pet') {
     want(G, 'na1'); tap(k('src', 'ma0')); tap(k('tub')); hold(k('tub'), 1.9); tap(k('tub')); assert.equal(held(), 'ma1'); tap(k('blow')); run(5.1); tap(k('blow')); assert.equal(held(), 'ma2');
     tap(k('work')); hold(k('work'), 1.8); tap(k('work')); assert.equal(held(), 'ma3'); tap(k('src', 'r1')); assert.equal(held(), 'na1'); tap(k('bin')); assert.equal(held(), 'ma3'); tap(k('bin')); assert.equal(held(), 'ma3'); tap(k('src', 'r1')); tap(k('out')); assert(!held());
     G.ord = []; tap(k('src', 'mb0')); tap(k('tub')); hold(k('tub'), 1.9); tap(k('tub')); tap(k('blow')); run(19); assert(G.fl.some(f => f.c[1] === 'b'), 'pet hops out'); G.fl = [];
@@ -56,7 +68,8 @@ S.JOBS.forEach((job, j) => job.maps.forEach((map, m) => {
     S.step(H, 1 / 60, B.map((b, n) => ({ x: b.x, y: b.y, dx: b.dx, dy: b.dy, ...N[n], z: b.dead > 0 })));
     if (i % 30 === 0) max = Math.max(max, Buffer.byteLength(JSON.stringify(S.snapshot(H))));
   }
-  assert(max < 3400, 'snapshot too big ' + max); if (job.id === 'bloom') assert.equal([...H.fl.map(f => f.c), ...H.S.flatMap(q => q.i), ...H.P.map(p => p.h || '')].filter(c => /^c\d/.test(c)).length, 2, 'cans');
+  assert(max < 3400, 'snapshot too big ' + max); if (job.id === 'bloom') assert.equal([...H.fl.map(f => f.c), ...H.S.flatMap(q => q.i), ...H.P.map(p => p.h || '')].filter(c => /^c\d/.test(c)).length, H.L.st.filter(s => s.a === 'can').length, 'cans');
+  if (job.id === 'noodle') { const at = [...H.fl.map(f => f.c), ...H.S.flatMap(q => q.i), ...H.P.map(p => p.h || '')].filter(c => /^[US]/.test(c)).length; assert.equal(at + H.back.length, H.bowls, 'bowls'); }
   console.log('ok', job.name, '/', map.name, 'max snapshot', max, 'B');
 }));
 // stairs work across their whole width, ledges block, doors lead to the other place, cars knock you back
@@ -64,4 +77,8 @@ S.JOBS.forEach((job, j) => job.maps.forEach((map, m) => {
   for (const x of [5.4, 5.8, 6, 6.2, 6.6]) { assert(go(L, x, 6.7, 0, -1, -9).y < 3.9, 'up at ' + x); assert(go(L, x, 2.5, 0, 1, -9).y > 6.1, 'down at ' + x); }
   assert(go(L, 3.5, 5, 0, -1, -9).y > 4.2); assert(go(L, 3.5, 2.5, 0, 1, -9).y < 3.8); assert(go(L, 4.4, 4.5, 1, 0, -9).x < 4.8);
   const D = S.level(2, 2); assert(go(D, 9, 2.5, 1, 0, -9, .6).x > 19);
-  const C = S.level(1, 3), b = Object.assign(S.newBody(17.5, 4.5), { sx: 5.5 }); let hit = 0; for (let i = 0; i < 600; i++) { S.move(C, b, { x: 0, y: 0 }, 1 / 60, 1 + i / 60, []); hit ||= b.dead > 0; } assert(hit && b.x < 12); console.log('ok stairs, doors, cars'); }
+  const C = S.level(1, 3), b = Object.assign(S.newBody(21.5, 6.5), { sx: 5.5, sy: 7.5 }); let hit = 0; for (let i = 0; i < 600; i++) { S.move(C, b, { x: 0, y: 0 }, 1 / 60, 1 + i / 60, []); hit ||= b.dead > 0; } assert(hit && b.x < 12);
+  // the train hits only on the track, and the lights come on before it arrives
+  { const c = C.src.cars.find(c => c.train); let lit = 0, hits = 0; for (let t = 1; t < 40; t += 1 / 60) { const on = S.newBody(32, 7), by = S.newBody(30.6, 7); S.move(C, on, { x: 0, y: 0 }, 1 / 60, t, []); S.move(C, by, { x: 0, y: 0 }, 1 / 60, t, []); lit = S.trainNear(c, t) ? lit + 1 / 60 : 0; assert(!by.dead); if (on.dead) { hits++; assert(lit > 1, 'warned in time'); } } assert(hits); }
+  // an order for one address is refused at every other
+  { const r = rig(0, 3); r.G.ord = [{ id: 9, need: 'Fa', rem: 70, tot: 78, v: 4 }]; r.G.next = 99; r.G.P[0].h = 'Fa'; r.tap(q => q.s.k === 'out' && q.s.a === '2'); assert.equal(r.held(), 'Fa'); r.tap(q => q.s.k === 'out' && q.s.a === '4'); assert.equal(r.held(), null); } console.log('ok stairs, doors, cars'); }
