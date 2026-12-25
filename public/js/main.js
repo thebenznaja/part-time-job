@@ -386,7 +386,7 @@ function roomTick(dt) {
 }
 function rect() {
   const w = innerWidth, h = innerHeight, port = w <= 820 && h > w;
-  if (screen === 'play' || screen === 'end') return port ? { l: 4, r: 4, t: 262, b: 190 } : document.body.classList.contains('touch') ? { l: 40, r: 196, t: h * .18, b: guideOn ? 66 : 10 } : { l: 14, r: 14, t: Math.min(104, h * .18), b: guideOn ? 112 : 58 };
+  if (screen === 'play' || screen === 'end') return port ? { l: 4, r: 4, t: 292, b: 165 } : document.body.classList.contains('touch') ? { l: 40, r: 196, t: h * .18, b: guideOn ? 66 : 10 } : { l: 14, r: 14, t: Math.min(104, h * .18), b: guideOn ? 112 : 58 };
   const p = $(screen).offsetWidth; return port ? { l: 6, r: 6, t: 10, b: h * .67 } : { l: Math.min(p, w * .7) + 16, r: 16, t: 24, b: 24 };
 }
 function frame(ms) {
