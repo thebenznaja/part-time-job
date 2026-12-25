@@ -10,10 +10,10 @@
 
 โฮสต์ที่ใดก็ได้ที่รัน Node 18+ และรองรับ WebSocket
 
-## GitHub Pages
+## ขึ้นเว็บด้วย Render
 
-ทุกครั้งที่ push เข้า `main` ไฟล์ `.github/workflows/pages.yml` จะนำ `public/` ขึ้น Pages (ตั้ง Settings > Pages > Source เป็น GitHub Actions ก่อนหนึ่งครั้ง)
-บน Pages เล่นคนเดียว เล่นกับบอต และ 2 คนเครื่องเดียวได้ แต่ห้องออนไลน์ต้องใช้ `server.js`
+สร้าง Web Service จาก repo นี้ ตั้ง Build Command เป็น `npm install` และ Start Command เป็น `npm start`
+แพ็กเกจฟรีจะพักเมื่อไม่มีคนใช้ 15 นาที คนแรกที่เข้ามาหลังจากนั้นต้องรอราว 1 นาที
 
 ## โครงสร้าง
 
