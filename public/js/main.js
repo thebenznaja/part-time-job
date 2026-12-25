@@ -52,8 +52,8 @@ $('solo').onclick = () => { host = true; room = null; two = false; lob = { ...lo
 $('host').onclick = async () => { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; await enter(Array.from({ length: 4 }, () => a[ri(a.length)]).join(''), true); };
 $('joinf').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toUpperCase(); if (/^[A-Z0-9]{4}$/.test(c)) enter(c, false); else toast('รหัสห้องมี 4 ตัว'); };
 async function enter(c, asHost) {
-  if (!online || room) return; ['host', 'join'].forEach(i => $(i).disabled = true); let r;
-  try { r = await online.join(c); } catch { toast('เข้าห้องไม่ได้ ลองอีกครั้ง'); return; } finally { ['host', 'join'].forEach(i => $(i).disabled = false); }
+  if (!online || room) return; ['host', 'join'].forEach(i => $(i).disabled = true); let r; const slow = setTimeout(() => toast('กำลังปลุกเซิร์ฟเวอร์ รอสักครู่…'), 2500);
+  try { r = await online.join(c); } catch { toast('ต่อเซิร์ฟเวอร์ไม่ได้ เช็กเน็ตแล้วลองอีกครั้ง'); return; } finally { clearTimeout(slow); ['host', 'join'].forEach(i => $(i).disabled = false); }
   room = r; host = asHost; code = c; two = false; noHost = 0; stale = 0; joined = performance.now(); remote = {};
   lob = { ...stage(nextS()), ph: 'lobby', slots: [], gid: 0 };
   room.set({ nm: me.nm, lk: me.lk, co: me.co, ht: me.ht, rd: me.rd, gr: gear, lv: Sim.levelOf(xp).lv, jt: Date.now(), host: asHost ? 1 : 0, lob: asHost ? lob : null, st: null, i: null });
@@ -68,11 +68,13 @@ function listOpen() {
   if (screen !== 'menu' || !online) return; const rs = online.open().filter(o => o && /^[A-Z0-9]{4}$/.test(o.c)).slice(0, 5), k = JSON.stringify(rs); if (k === listOpen.k) return; listOpen.k = k;
   $('open').replaceChildren(...rs.map(o => el('button', { onclick: () => enter(o.c, false) }, `ห้อง ${o.c} · ${Sim.JOBS[inR(o.j, Sim.JOBS.length)].name}`, el('span', { textContent: `${inR(o.n, 5)}/4` }))));
 }
-Net.connect().then(n => {
+const goOnline = (n0 = 0) => Net.connect().then(n => {
+  if (!n && n0 < 4) setTimeout(() => goOnline(n0 + 1), 4000);
   online = n; $('host').disabled = $('join').disabled = !n;
   $('netmsg').textContent = n ? 'ส่งรหัสห้องให้เพื่อน หรือเลือกห้องที่เปิดอยู่ด้านล่าง' : 'ตอนนี้ต่อออนไลน์ไม่ได้ ยังเล่นเครื่องเดียวกันได้ 2 คน';
   const h = /^#r-([a-z0-9]{4})$/i.exec(location.hash); if (n && h && screen === 'menu') enter(h[1].toUpperCase(), false);
 });
+goOnline();
 
 // ---------- lobby ----------
 const peers = () => room ? room.peers() : [], hostPeer = () => peers().filter(p => p.d.host === 1).sort((a, b) => num(a.d.jt) - num(b.d.jt))[0];
@@ -125,7 +127,7 @@ $('start').onclick = () => { if (!host) return; if (room) syncLobby(); lob = { .
 function begin() {
   learn = null; emoShow(false); $('q0').classList.remove('learn');
   loadMap(); const L = Sim.level(lob.job, lob.map, lob.sg); bodies = []; remote = {}; floats = []; evSeen = 0; snap = null; clock = -3.5; acc = 0; stale = 0; lastSt = null;
-  lob.slots.forEach((id, n) => { if (id === myId() || id === 'p2') { const b = Sim.newBody(...L.spawns[n]); Object.assign(b, { slot: n, dev: id === 'p2' ? 1 : 0, g: 0, t: 0, w: 0, k: 0, u: 0 }); bodies.push(b); } });
+  lob.slots.forEach((id, n) => { const pal = !room && id === 'p2'; if (id === myId() || pal) { const b = Sim.newBody(...L.spawns[n]); Object.assign(b, { slot: n, dev: pal ? 1 : 0, g: 0, t: 0, w: 0, k: 0, u: 0 }); bodies.push(b); } });
   bots = host ? lob.slots.flatMap((id, n) => isBot(id) ? [Object.assign(Sim.newBody(...L.spawns[n]), { slot: n, lk: botBits(id)[0], lv: botBits(id)[2], m: Bot.make(), g: 0, w: 0, k: 0, u: 0 })] : []) : [];
   G = host ? Sim.create(lob.job, lob.map, lob.mode, lob.slots.length, Date.now() % 1e9, lob.sg) : null; if (G) snap = Sim.snapshot(G);
   $('orders').replaceChildren(); ordEls.clear(); adv = []; notes = []; noteT = 0; ['q0', 'q1', 'bonus'].forEach(i => { $(i).hidden = true; $(i).dataset.k = ''; }); $('note').classList.remove('on'); if (lob.sg) { const g = Sim.STAGES[lob.sg]; notify(`ด่าน ${g.n}: ` + (g.rules.map(k => Sim.RULES[k].name).join(' + ') || Sim.JOBS[g.job].maps[g.map].name), null, '#b58cf0'); } show('play'); Snd.boot(); Snd.music(lob.job); begin.n = 4; if (!bodies.length) toast('กะเริ่มแล้ว ดูไปก่อน รอบหน้าได้ลงงาน');
@@ -363,17 +365,19 @@ function play(dt) {
 const EMPTY = { s: [], f: [], o: [], e: [], h: [], sc: [0, 0], c: 0 };
 function demo() { const o = attract++; loadMap(o % 5, Math.floor(o / 5) % 4, 0); demo.t = 0; }
 function idle(now) { const L = View.L, J = L.job; return L.spawns.map((s, i) => { const a = now * .7 + i * 1.6; return { x: s[0] + Math.sin(a) * .5, y: s[1] + Math.cos(a) * .3, dx: Math.cos(a), dy: -Math.sin(a), look: i ? (me.lk + i) % 6 : me.lk, color: i ? (me.co + i) % 6 : me.co, hat: i ? 0 : me.ht, ride: i ? 0 : me.rd, h: J.show[i][0], moving: 1 }; }); }
+let unseated = 0;
 function roomTick(dt) {
   if (!room) return; if (room.lost?.()) return leave('หลุดจากห้อง ลองเข้าใหม่อีกครั้ง'); const h = hostPeer();
   if (host) { if (h && !h.me && num(h.d.jt) < num(peers().find(p => p.me)?.d.jt, 1e15)) { host = false; room.set({ host: 0, st: null, lob: null }); G = null; } else syncLobby(); }
   if (!host) {
     if (h) {
-      noHost = 0; const l = h.d.lob; if (l && typeof l === 'object' && Array.isArray(l.slots)) {
+      noHost = 0; if (screen !== 'lobby' || lob.slots.length > 3 || lob.slots.includes(myId())) unseated = 0; else if ((unseated += dt) > 4) { unseated = -8; toast('เจอห้องแล้ว รอหัวหน้าห้องกลับมาที่หน้าเกม'); }
+      const l = h.d.lob; if (l && typeof l === 'object' && Array.isArray(l.slots)) {
         const was = lob; lob = { sg: inR(l.sg, Sim.STAGES.length), job: inR(l.job, Sim.JOBS.length), map: inR(l.map, Sim.JOBS[0].maps.length), mode: inR(l.mode, 3), ph: l.ph, slots: l.slots.slice(0, 4), gid: num(l.gid) };
         if (lob.ph === 'play' && lob.gid !== was.gid) begin(); else if (lob.ph === 'lobby' && screen !== 'lobby') { Snd.music(-1); openLobby(); } else if (lob.ph === 'end' && screen === 'play' && stale > 1) finish(); if (screen === 'lobby') loadMap();
       }
     } else if ((noHost += dt) > 2.5) {
-      if (!lob.slots.length && performance.now() - joined < 9000) return leave('ไม่พบห้อง ' + code);
+      if (!lob.slots.length) return leave(`ไม่พบห้อง ${code} เช็กรหัส และเปิดเกมจากลิงก์เดียวกับเพื่อน`);
       const first = peers().slice().sort((a, b) => num(a.d.jt) - num(b.d.jt) || (a.id < b.id ? -1 : 1))[0];
       if (first?.me) { host = true; noHost = 0; G = null; syncLobby.k = ''; lob = { ...lob, ph: 'lobby', slots: lob.slots.filter(isBot) }; syncLobby(); Snd.music(-1); openLobby(); toast('หัวหน้าห้องออกไป คุณรับช่วงต่อ'); }
     }
@@ -398,5 +402,5 @@ function frame(ms) {
 View.init($('gl')); paintMe(); Keep.start(saveNow, merge, board); muteIcon(); demo(); requestAnimationFrame(frame);
 // keep the lobby alive when a new version of the page loads
 window.claude?.hot?.snapshot?.(() => ({ code: room ? code : '' }));
-self.ptj = { get s() { return { screen, lob, snap, clock, host, bodies, G, code, peers: peers().length }; } };
+self.ptj = { get s() { return { screen, lob, snap, clock, host, bodies, remote, G, code, peers: peers().length }; } };
 }
