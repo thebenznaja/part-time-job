@@ -25,7 +25,7 @@ const Bot = (() => {
     }
     return m;
   }
-  const make = () => ({ think: 0, g: null, r: null, i: 1, wait: -1, rest: 0, stuck: 0, lx: 0, ly: 0, side: 0, sd: 1, cast: 5 });
+  const make = () => ({ think: 0, g: null, r: null, i: 1, wait: -1, rest: 0, stuck: 0, lx: 0, ly: 0, side: 0, sd: 1, cast: 5, shv: 4 });
 
   function decide(m, L, st, b, slot, t, claims) {
     const h = st.h[slot] || ''; let g = G0.next(L, h ? st : masked(L, st, claims), b, h, t, slot);
@@ -38,19 +38,22 @@ const Bot = (() => {
   }
 
   // One skill or item press when it would really help.
-  function powers(L, st, slot, h, lk, far) {
+  function powers(L, st, slot, h, lk, far, foes) {
     const p = st.p[slot], o = st.o, late = o.some(a => a[2] < a[3] * .4), team = st.b; let k = 0, u = 0; if (!p || !o.length) return [0, 0];
     const last = h && (h[0] === 'Z' || h[0] === 'n' || h[0] === 'w' || h[0] === 'F' && o.some(a => a[1] === h) || L.job.id === 'fix' && /^(t1|e1|p)/.test(h));
     if (p[0] <= 0) k = [st.s.some(q => { const s = L.st[q[0]].k; return (s === 'washer' || s === 'dryer' || s === 'blow') && q[1] === 1 && q[2] < .5 || s === 'plot' && q[1] === 2 && q[2] < .5; }), far > 5, late, st.s.some(q => q[3] && S0.process(L.job, L.st[q[0]], q[3].split(',')[0])), h && (/^l[abc][012]$/.test(h) || h[0] === 's' || h[0] === 'm' && h[2] < '3' || h === 't0' || h === 'e0' || L.job.id === 'ware' && h[0] === 'J' && o.some(a => a[1].slice(1, -1) === h.slice(1))), last && !p[4]][lk] ? 1 : 0;
-    if (p[2] >= 0) u = [true, far > 4, late, last, late][p[2]] ? 1 : 0; return [k, u];
+    if (p[2] >= 0) u = [true, far > 4, late, last, late, foes.some(f => f.d < 5), foes.some(f => f.d < 2.8), !h && foes.some(f => st.h[f.n]), foes.length][p[2]] ? 1 : 0; return [k, u];
   }
 
-  // L level, st snapshot, b body, claims = goals of the other bots with free hands
-  function step(m, L, st, b, slot, lk, t, dt, claims, lv = 1) {
-    const V = LEVELS[lv] || LEVELS[1], SPEED = V.speed, out = { x: 0, y: 0, w: 0, g: 0, k: 0, u: 0 }, h = st.h[slot] || ''; if (t < 0 || st.x || b.dead > 0) { m.g = null; m.think = .2; return out; }
-    m.think -= dt; m.rest -= dt; m.cast -= dt; if (m.rest > 0 && L.tiles[Math.floor(b.y) * L.W + Math.floor(b.x)]?.k !== 'void') return out;
+  // L level, st snapshot, b body, claims = goals of the other bots with free hands, foes = the other team's bodies in a team match
+  function step(m, L, st, b, slot, lk, t, dt, claims, lv = 1, foes = []) {
+    const V = LEVELS[lv] || LEVELS[1], SPEED = V.speed, out = { x: 0, y: 0, w: 0, g: 0, k: 0, u: 0, dash: 0 }, h = st.h[slot] || ''; if (t < 0 || st.x || b.dead > 0 || b.stun > 0) { m.g = null; m.think = .2; return out; }
+    m.think -= dt; m.rest -= dt; m.cast -= dt; m.shv -= dt; foes = foes.map(f => ({ n: f.slot, x: f.x, y: f.y, d: Math.hypot(f.x - b.x, f.y - b.y) }));
+    // a rival walks past with something in their hands: shove, but not off a pier or into traffic
+    const prey = V.cast && m.shv <= 0 && b.cd <= 0 && !h && foes.find(f => st.h[f.n] && f.d < 1.15 && f.d > .1); if (prey) { const x = (prey.x - b.x) / prey.d, y = (prey.y - b.y) / prey.d; if (clear(L, b.x, b.y, b.x + x * 1.9, b.y + y * 1.9)) { m.shv = V.cast + 14; out.x = x; out.y = y; out.dash = 1; return out; } }
+    if (m.rest > 0 && L.tiles[Math.floor(b.y) * L.W + Math.floor(b.x)]?.k !== 'void') return out;
     if (!m.g || m.think <= 0 || b.tele) { m.think = .22; decide(m, L, st, b, slot, t, claims); }
-    if (V.cast && m.cast <= 0) { m.cast = V.cast; [out.k, out.u] = powers(L, st, slot, h, lk, m.r.d || 0); if (out.k || out.u) m.think = Math.min(m.think, .08); }
+    if (V.cast && m.cast <= 0) { m.cast = V.cast; [out.k, out.u] = powers(L, st, slot, h, lk, m.r.d || 0, foes); if (out.k || out.u) m.think = Math.min(m.think, .08); }
     const g = m.g, r = m.r, on = Math.floor(b.y) * L.W + Math.floor(b.x), wet = L.tiles[on]?.k === 'void'; let tx = b.x, ty = b.y, sp = SPEED;
     const go = (x, y, s = SPEED) => { tx = x; ty = y; sp = s; }, press = () => { if (m.wait < 0) m.wait = V.react; else if ((m.wait -= dt) <= 0) { out.g = 1; m.wait = -1; m.rest = V.rest * (.6 + Math.random() * .8); m.think = .1; } };
     if (L.src.movers && (r.txt || wet)) {                          // ride the raft

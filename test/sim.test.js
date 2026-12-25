@@ -56,7 +56,7 @@ S.JOBS.forEach((job, j) => job.maps.forEach((map, m) => {
     S.step(H, 1 / 60, B.map((b, n) => ({ x: b.x, y: b.y, dx: b.dx, dy: b.dy, ...N[n], z: b.dead > 0 })));
     if (i % 30 === 0) max = Math.max(max, Buffer.byteLength(JSON.stringify(S.snapshot(H))));
   }
-  assert(max < 3400, 'snapshot too big ' + max); if (job.id === 'bloom') assert.equal([...H.fl.map(f => f.c), ...H.S.flatMap(q => q.i), ...H.P.map(p => p.h || '')].filter(c => /^c\d/.test(c)).length, 2, 'cans');
+  assert(max < 3400, 'snapshot too big ' + max); if (job.id === 'bloom') assert.equal([...H.fl.map(f => f.c), ...H.S.flatMap(q => q.i), ...H.P.map(p => p.h || '')].filter(c => /^c\d/.test(c)).length, H.L.st.filter(s => s.a === 'can').length, 'cans');
   console.log('ok', job.name, '/', map.name, 'max snapshot', max, 'B');
 }));
 // stairs work across their whole width, ledges block, doors lead to the other place, cars knock you back
