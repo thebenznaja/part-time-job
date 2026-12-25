@@ -131,7 +131,32 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
     if (v === 1) return G(smile, box(.75, .72, .95, c, .45, .22, 0, .14), box(.3, .3, .8, '#bfe6f5', .7, .58, 0, .05), box(1, .12, .95, '#6b7681', -.4, .28, 0, .04), box(1, .3, .06, c, -.4, .38, .45, .02), box(1, .3, .06, c, -.4, .38, -.45, .02), ball(.08, glow('#fff3b0'), .83, .4, .3), ball(.08, glow('#fff3b0'), .83, .4, -.3), w(-.55, .46), w(.5, .46), w(-.55, -.46), w(.5, -.46));
     return G(smile, box(1.1, .5, .8, c, -.2, .25, 0, .12), box(1.25, .07, .95, '#ffc913', -.12, 1.08, 0, .05), [[-.65, .36], [-.65, -.36], [.4, .3], [.4, -.3]].map(a => cyl(.025, .025, .5, '#6b7681', a[0], .62, a[1], 6)), box(.5, .36, .5, c, .55, .24, 0, .14), box(.4, .24, .66, '#7a4a2a', -.35, .7, 0, .06), ball(.08, glow('#fff3b0'), .83, .44, 0), w(-.45, .4, .22), w(-.45, -.4, .22), w(.62, 0, .22));
   }
+  // Skill badges (k), items (i) and gear (u); B is the gift box on the floor.
+  function badge(c) {
+    const t = c[0], n = +c[1], Y = '#ffd84d';
+    if (t === 'B') return G(box(.52, .4, .52, '#ff8fb8', 0, 0, 0, .1), box(.6, .14, .6, '#ffb3cf', 0, .36, 0, .06), box(.13, .52, .62, Y, 0, 0, 0, .04), box(.62, .52, .13, Y, 0, 0, 0, .04), ball(.11, Y, -.12, .57, 0, .7, 1.2), ball(.11, Y, .12, .57, 0, .7, 1.2), face(0, .2, .32, .9));
+    if (t === 'i') return [
+      () => G(rot(cyl(.3, .3, .14, '#ff8fa8', 0, .34, -.07), 1.57), rot(cyl(.24, .24, .16, '#ffffff', 0, .34, -.06), 1.57), box(.04, .17, .04, DARK, 0, .34, .12, .01), rot(box(.04, .13, .04, DARK, .05, .33, .12, .01), 0, 0, -1.5), ball(.09, Y, -.2, .64, 0), ball(.09, Y, .2, .64, 0)),
+      () => G(cyl(.2, .15, .42, '#e8b080', 0, 0, 0), cyl(.21, .2, .12, '#fff6e6', 0, .4, 0), cyl(.22, .22, .04, '#ff8fb8', 0, .52, 0), rot(cyl(.025, .025, .4, '#ff6f9c', .05, .5, 0, 8), 0, 0, -.2), [[-.08, .06], [.03, .04], [.1, .09], [-.02, .12]].map(a => ball(.035, DARK, a[0], a[1], .155)), face(0, .27, .185, .7)),
+      () => G(cyl(.24, .24, .07, '#b58cf0', 0, 0, 0), cyl(.24, .24, .07, '#b58cf0', 0, .57, 0), cone(.19, .28, '#dff4ff', 0, .05, 0), rot(cone(.19, .28, '#8fdcff', 0, .6, 0), Math.PI), ball(.05, '#8fdcff', 0, .32, 0)),
+      () => G(rot(cyl(.23, .23, .09, '#ffb52e', -.1, .3, -.1), 1.57), rot(cyl(.23, .23, .09, Y, .1, .24, .04), 1.57), heart(1.6, '#ffffff', .1, .24, .14)),
+      () => G(rot(G(box(.62, .34, .07, '#6fd6c2', 0, .1, 0, .05), box(.1, .34, .08, '#ffffff', .14, .1, 0, .02), heart(1.6, '#ff6f91', -.12, .28, .05)), 0, 0, .2))][n]();
+    if (t === 'k') return [
+      () => G(rot(ring(.19, .08, '#8f9bff', 0, .3, 0), 0), [0, 1, 2, 3, 4, 5].map(i => ball(.075, '#8f9bff', Math.cos(i * 1.047) * .28, .3 + Math.sin(i * 1.047) * .28, 0)), ball(.09, Y, 0, .3, 0)),
+      () => G(box(.5, .12, .22, '#ffffff', .03, 0, 0, .05), box(.24, .28, .22, '#ff6f61', -.1, .1, 0, .08), box(.3, .16, .22, '#ff6f61', .1, .1, 0, .08), [0, 1, 2].map(i => ball(.075 - i * .015, '#ffb52e', -.32 - i * .1, .12 + i * .09, 0))),
+      () => G(rot(cyl(.26, .09, .4, '#ffb52e', -.12, .3, 0), 0, 0, -1.4), box(.12, .22, .1, '#ff6f91', -.16, .06, 0, .04), ball(.1, '#ffffff', .28, .37, 0), [-.3, 0, .3].map(a => rot(box(.14, .05, .05, '#ff6f91', .5, .35 + a * .7, 0, .02), 0, 0, a))),
+      () => G(ball(.12, '#ff6fa8', -.14, .1, 0, .8, 1.2), ball(.12, '#ff6fa8', .2, .16, 0, .8, 1.2), box(.05, .45, .05, '#ff6fa8', -.03, .1, 0, .02), box(.05, .45, .05, '#ff6fa8', .31, .16, 0, .02), rot(box(.4, .11, .06, '#ff6fa8', .14, .52, 0, .03), 0, 0, .17)),
+      () => G(rot(cyl(.035, .035, .45, '#e6ab80', -.1, 0, 0, 10), 0, 0, -.5), at(G([0, 1, 2, 3, 4].map(i => rot(cone(.1, .22, Y, Math.sin(i * 1.257) * .1, Math.cos(i * 1.257) * .1, 0, 8), 0, 0, -i * 1.257)), ball(.12, Y, 0, 0, 0), face(0, .01, .1, .45, 0)), .15, .5, 0)),
+      () => G(rot(cyl(.025, .025, .3, '#4fbf6b', .06, 0, 0, 8), 0, 0, .2), [[-.13, .44], [.13, .44], [-.13, .2], [.13, .2]].map(a => ball(.14, '#6fd98a', a[0], a[1], 0, 1, 1, .5)), face(0, .33, .08, .6))][n]();
+    return [
+      () => G(box(.5, .1, .24, '#ffffff', .02, 0, 0, .04), box(.24, .32, .24, '#6fa0ff', -.1, .08, 0, .08), box(.3, .17, .24, '#6fa0ff', .1, .08, 0, .08), heart(1, '#ffffff', -.1, .26, .13)),
+      () => G(box(.3, .3, .16, '#ffb52e', 0, .14, 0, .1), [-.11, -.037, .037, .11].map((x, i) => ball(.05, '#ffb52e', x, .47 + [0, .04, .04, 0][i], 0, 1.9)), rot(ball(.06, '#ffb52e', .2, .3, 0, 1.8), 0, 0, -.8), box(.32, .1, .18, '#ffffff', 0, .06, 0, .04)),
+      () => G(box(.14, .66, .06, '#ff8fb8', 0, 0, -.02, .03), rot(cyl(.2, .2, .12, '#b58cf0', 0, .33, -.03), 1.57), rot(cyl(.155, .155, .13, '#ffffff', 0, .33, -.02), 1.57), box(.03, .11, .03, DARK, 0, .33, .12, .01), box(.09, .03, .03, DARK, .03, .32, .12, .01)),
+      () => G(ball(.27, '#ff9fc0', 0, .28, 0, .9, 1.1), [[-.13, .1], [.13, .1], [-.13, -.1], [.13, -.1]].map(a => cyl(.05, .05, .1, '#ff9fc0', a[0], 0, a[1], 8)), cone(.07, .12, '#ff7fa8', -.14, .48, .05, 6), cone(.07, .12, '#ff7fa8', .14, .48, .05, 6), ball(.085, '#ff7fa8', 0, .27, .26, .8, 1, .5), face(0, .36, .24, .85, 0), box(.16, .02, .05, DARK, 0, .52, 0, .01)),
+      () => G(box(.5, .42, .26, '#6fcdbf', 0, 0, 0, .12), box(.4, .2, .1, '#a6e8dc', 0, .04, .13, .06), rot(ring(.13, .03, '#ffffff', 0, .44, 0), 0), face(0, .33, .14, .8))][n]();
+  }
   function prop(c) {
+    if ('ikuB'.includes(c[0])) return badge(c);
     if (c[0] === 'V') return vehicle(+c.slice(2), c[1] === '-' ? null : PAINT[c[1]]);
     if (c.slice(0, 5) === 'arrow') { const q = glow(COLORS[+c[5]]); const shape = (k, d) => { const h = new T.Shape(); [[0, 0], [.42, .4], [.19, .4], [.19, .82], [-.19, .82], [-.19, .4], [-.42, .4]].forEach((a, n) => h[n ? 'lineTo' : 'moveTo'](a[0], a[1])); h.closePath(); return new T.ExtrudeGeometry(h, { depth: d, bevelThickness: .05, bevelSize: k, bevelSegments: 3, steps: 1 }); };
       return G(rot(G(mesh(geo('ar1', () => shape(.05, .14)), q), mesh(geo('ar2', () => shape(.12, .04)), glow('#ffffff'), 0, 0, -.06), face(0, .46, .2, .75)), -.5)); }
@@ -300,6 +325,7 @@ root.add(box(2.3, h, 2.2, c, x, y, z, .25), rot(cone(1.95, 1.2, night ? '#8f80e0
       if (s.k === 'bay') { const o = st.o.find(o => o[4] === +s.a); if (o) { const p = it.find(c => /^!p/.test(c)), e = put(k, 'V' + (p ? p[2] : '-') + o[0], x, .1, z); const a = Math.min(1, (performance.now() - (L.car ||= {})[s.n + ':' + o[0]] || ((L.car[s.n + ':' + o[0]] = performance.now()), 0)) / 420); e.g.position.y = .1 + (1 - a) * (1 - a) * 5; e.g.rotation.z = q[2] > 0 ? Math.sin(now * 40) * .02 : 0; } }
     });
     st.f.forEach(f => put('f' + f[0], f[3], f[1], f[4] >= 0 ? .75 + Math.sin(Math.min(1, f[4] / 6.5) * Math.PI) * .8 : .03, f[2], 1, f[4] >= 0 ? now * 9 : f[0]));
+    (st.i || []).forEach(g => { put('gift' + g[0], 'B0', g[1], .06 + Math.abs(Math.sin(now * 3 + g[0])) * .14, g[2], 1.05, Math.sin(now * 2 + g[0]) * .4); if (Math.random() < dt * 3) burst(g[1], .6, g[2], ['#ffd84d', '#ffffff'], 1, 1); });
     if (st.c) { const s = L.st[st.c[0]], k = Math.min(1, st.c[1] / .8); put('crow', 'crow', s.x + .5 - (1 - k) * 6, .5 + (1 - k) * 4 + Math.abs(Math.sin(now * 9)) * .06, s.y + .95, 1.35, Math.PI * .9 + Math.sin(now * 5) * .2); }
     for (let i = who.length; i < people.length; i++) if (people[i]) { scene.remove(people[i].g); people[i] = null; }
     who.forEach((p, i) => {
@@ -317,6 +343,7 @@ root.add(box(2.3, h, 2.2, c, x, y, z, .25), rot(cone(1.95, 1.2, night ? '#8f80e0
         if (p.h || p.working) reach(u, -.27, .6 + wk, .5, .27, .6 - wk, .5); else reach(u, -.5, .4, .1 - s * .25 * w, .5, .4, .1 + s * .25 * w); u.eyes.visible = u.blink > .1;
       }
       if (p.h && !(p.z > 0)) put('h' + i, p.h, p.x + Math.sin(e.r) * .56, .5 + u.body.position.y * .9, p.y + Math.cos(e.r) * .56, 1.05, e.r);
+      if (p.aura && Math.random() < dt * 14) burst(p.x, .15, p.y, p.aura, 1, .9);
       if (base.dark) { if (!lamps[i]) { lamps[i] = new T.PointLight('#ffc877', 11, 5.2, 1.5); scene.add(lamps[i]); } lamps[i].position.set(p.x, 1.9, p.y + .2); }
     });
     if (base.dark) hemi.intensity = base.h * (Math.sin(now * .9) > .93 ? 4 : 1);

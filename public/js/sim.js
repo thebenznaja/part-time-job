@@ -41,6 +41,26 @@ const Sim = (() => {
     { id: 'team', name: 'แข่งทีม', desc: 'แดงเจอฟ้า ใครส่งงานก่อนได้เงิน แย่งของกันได้', time: 150 },
     { id: 'ot', name: 'โอทีไม่รู้จบ', desc: 'ส่งงานเพื่อต่อเวลา พลาดแล้วเวลาหาย อยู่ให้นานที่สุด', time: 80 }
   ];
+  // One active skill per character (index = look), one-use items from gift boxes, permanent gear from the shop.
+  const SKILLS = [
+    { name: 'ปั่นงาน', desc: 'เครื่องและแปลงที่กำลังทำงานคืบหน้าครึ่งทาง งานบนโต๊ะเสร็จทันที', cd: 28 },
+    { name: 'เท้าไฟ', desc: 'วิ่งเร็วขึ้นมาก 6 วินาที', cd: 18 },
+    { name: 'ป้าขอเวลา', desc: 'ลูกค้าทุกคนใจเย็นขึ้น 18 วินาที และไล่นกได้', cd: 30 },
+    { name: 'บีตมือไว', desc: 'ทั้งทีมทำงานเร็ว 2.5 เท่า นาน 8 วินาที', cd: 26 },
+    { name: 'ลุงจัดให้', desc: 'ของในมือข้ามไปขั้นถัดไปทันที', cd: 22 },
+    { name: 'โชคดีจัง', desc: 'งานชิ้นถัดไปที่ส่งเองได้เงิน 2 เท่า', cd: 25 }
+  ];
+  const ITEMS = [
+    { name: 'นาฬิกา', desc: 'เพิ่มเวลากะ 10 วินาที' }, { name: 'ชานมเย็น', desc: 'ทั้งทีมวิ่งเร็ว 10 วินาที' }, { name: 'นาฬิกาทราย', desc: 'หยุดเวลารอของลูกค้า 14 วินาที' },
+    { name: 'เหรียญคู่', desc: 'เงิน 2 เท่าทั้งทีม 15 วินาที' }, { name: 'ตั๋วส่งด่วน', desc: 'ปิดงานที่ใกล้หมดเวลาที่สุดทันที' }
+  ];
+  const GEAR = [
+    { name: 'รองเท้าวิ่ง', desc: 'เดินเร็วขึ้น 7% ต่อขั้น', cost: [120, 280, 520] }, { name: 'ถุงมือช่าง', desc: 'ทำงานเร็วขึ้น 20% ต่อขั้น', cost: [120, 280, 520] },
+    { name: 'นาฬิกาข้อมือ', desc: 'สกิลกลับมาเร็วขึ้น 12% ต่อขั้น', cost: [140, 320, 600] }, { name: 'กระปุกหมู', desc: 'เงินต่องานเพิ่ม 8% ต่อขั้น', cost: [160, 360, 680] },
+    { name: 'กระเป๋าใบโต', desc: 'เริ่มกะพร้อมของสุ่ม 1 ชิ้น', cost: [250] }
+  ];
+  const gearOf = g => GEAR.map((e, i) => { const v = Array.isArray(g) ? Math.floor(g[i]) : 0; return v > 0 ? Math.min(v, e.cost.length) : 0; });
+
   // What each map letter means, per job. Shared letters first.
   const COMMON = { '#': ['wall'], T: ['table'], X: ['bin'], O: ['out'], G: ['work'] };
   const LEG = {
@@ -97,7 +117,7 @@ const Sim = (() => {
 
   // Movement runs on each player's own device, so walking never feels laggy.
   function newBody(x, y) { return { x, y, vx: 0, vy: 0, dx: 0, dy: 1, sx: x, sy: y, dash: 0, cd: 0, dead: 0, pad: 0 }; }
-  function move(L, p, inp, dt, t, others) {
+  function move(L, p, inp, dt, t, others, boost = 1) {
     p.cd = Math.max(0, p.cd - dt); p.dash = Math.max(0, p.dash - dt);
     if (p.dead > 0) { p.dead -= dt; if (p.dead <= 0) { p.dead = 0; p.x = p.sx; p.y = p.sy; p.vx = p.vy = 0; } return; }
     let ix = inp.x, iy = inp.y; const m = Math.hypot(ix, iy);
@@ -105,7 +125,7 @@ const Sim = (() => {
     if (m > .2) { const q = Math.hypot(ix, iy); p.dx = ix / q; p.dy = iy / q; }
     const here = tile(L, p.x, p.y) || { k: 'void' };
     const grip = here.k === 'slip' ? 1.7 : L.src.glide ? 3.2 : 14;
-    const sp = 4.3, a = 1 - Math.exp(-grip * dt);
+    const sp = 4.3 * boost, a = 1 - Math.exp(-grip * dt);
     if (inp.dash && p.cd <= 0) { p.cd = .75; p.dash = .17; p.vx = p.dx * 10.5; p.vy = p.dy * 10.5; }
     if (p.dash <= 0) { p.vx += (ix * sp - p.vx) * a; p.vy += (iy * sp - p.vy) * a; }
     let ox = 0, oy = 0;
@@ -175,16 +195,16 @@ const Sim = (() => {
   const HOLD = { table: 1, work: 1, stamp: 1, pump: 1, weld: 1 };
 
   function create(j, m, mode, n, seed) {
-    const L = level(j, m), G = { j, m, mode, n, L, t: -3.5, left: MODES[mode].time, sc: [0, 0], ord: [], fl: [], ev: [], es: 0, id: 1, next: .5, streak: 0, done: 0, miss: 0, over: 0, seed: seed || 1, P: [], q: null, qT: 14, qn: 0, cr: null, crT: L.src.crow || 0 };
+    const L = level(j, m), G = { j, m, mode, n, L, t: -3.5, left: MODES[mode].time, sc: [0, 0], ord: [], fl: [], ev: [], es: 0, id: 1, next: .5, streak: 0, done: 0, miss: 0, over: 0, seed: seed || 1, P: [], q: null, qT: 14, qn: 0, gf: [], gT: 9, B: [[0, 0, 0, 0], [0, 0, 0, 0]], cr: null, crT: L.src.crow || 0 };
     G.S = L.st.map(s => ({ s, i: s.a === 'can' ? ['c3'] : [], ph: 0, p: 0, o: 0, w: 1 }));
     return G;
   }
   const rnd = G => { G.seed = (G.seed * 1664525 + 1013904223) >>> 0; return G.seed / 4294967296; };
   const pick = (G, a) => a[Math.floor(rnd(G) * a.length)];
-  const ev = (G, k, x, y, v) => { G.ev.push([++G.es, k, +x.toFixed(1), +y.toFixed(1), v || 0]); if (G.ev.length > 10) G.ev.shift(); };
+  const ev = (G, k, x, y, v) => { G.ev.push([++G.es, k, +x.toFixed(1), +y.toFixed(1), v || 0]); if (G.ev.length > 12) G.ev.shift(); };
   const mid = q => [q.s.x + q.s.w / 2, q.s.y + q.s.h / 2];
   const rate = n => [1, 1, .72, .58, .5][n] || 1;
-  function targets(n, j, m) { return [60, 140, 230].map(v => Math.round(v * (JOBS[j].maps[m].goal || 1) / rate(n) / 10) * 10); }
+  function targets(n, j, m) { return [60, 150, 290].map(v => Math.round(v * (JOBS[j].maps[m].goal || 1) / rate(n) / 10) * 10); }
 
   function newOrder(G) {
     const id = G.L.job.id, hard = Math.min(1, G.done / 8); let need;
@@ -200,11 +220,38 @@ const Sim = (() => {
     return { id: G.id++, need, rem: tot, tot, v: 0 };
   }
   const worth = need => need.includes(',') || /^[tep]/.test(need) ? 16 + 12 * need.split(',').length : 18 + 10 * need.replace(/[^a-d]/g, '').length;
+  const crew = (G, p) => G.B[G.mode === 1 ? p.team : 0];         // timers: [fast work, fast feet, patience frozen, double pay]
+  // Skill of character 4: push the held item one step along.
+  function advance(G, c) {
+    const id = G.L.job.id;
+    if (id === 'wash' && c[0] === 'l' && c !== 'lx') return c[2] === '2' ? 'F' + c[1] : 'l' + c[1] + (+c[2] + 1);
+    if (id === 'ware') { if (c[0] === 'K' && c.length > 1) return 'J' + c.slice(1); if (c[0] === 'J') { const o = G.ord.filter(a => a.need.slice(1, -1) === c.slice(1)).sort((a, b) => a.rem - b.rem)[0]; return o ? o.need : null; } }
+    if (id === 'bloom') { if (c[0] === 's') return 'f' + c[1]; if (c[0] === 'f') return 'w' + c.slice(1); }
+    if (id === 'fix' && (c === 't0' || c === 'e0')) return c[0] + '1';
+    return null;
+  }
+  function skill(G, p) {
+    if (p.cd > 0) return ev(G, 'no', p.x, p.y); const k = p.lk, T = crew(G, p); let ok = true;
+    if (k === 0) { ok = false; for (const q of G.S) { if ((q.s.k === 'washer' || q.s.k === 'dryer') && q.ph === 1 || q.s.k === 'plot' && q.ph === 2) { q.p = Math.min(1, q.p + .5); ok = true; } const r = HOLD[q.s.k] && process(G.L.job, q.s, q.i[0]); if (r) { q.i = [r[0]]; q.p = 0; ok = true; ev(G, 'done', ...mid(q)); } } }
+    if (k === 1) p.fast = 6;
+    if (k === 2) { ok = G.ord.length > 0; G.ord.forEach(o => { o.rem = Math.min(o.tot, o.rem + 18); }); if (G.cr) { G.cr = null; G.crT = G.L.src.crow; } }
+    if (k === 3) T[0] = 8;
+    if (k === 4) { const r = p.h && advance(G, p.h); if (r) p.h = r; else ok = false; }
+    if (k === 5) p.luck = 1;
+    if (!ok) return ev(G, 'no', p.x, p.y); p.cd = p.cm = SKILLS[k].cd * (1 - .12 * p.gr[2]); ev(G, 'skill', p.x, p.y, k);
+  }
+  function use(G, p) {
+    if (p.it < 0) return ev(G, 'no', p.x, p.y); const T = crew(G, p), k = p.it;
+    if (k === 4) { const o = [...G.ord].sort((a, b) => a.rem - b.rem)[0]; if (!o) return ev(G, 'no', p.x, p.y); const q = G.S.find(a => a.o === o.id); pay(G, o, p, p.x, p.y); if (q) { q.o = 0; q.i = []; q.p = 0; q.w = 2; } }
+    if (k === 0) G.left += 10; if (k === 1) T[1] = 10; if (k === 2) T[2] = 14; if (k === 3) T[3] = 15;
+    p.it = -1; ev(G, 'item', p.x, p.y, k);
+  }
   function pay(G, o, p, x, y) {
     const tip = Math.round(12 * o.rem / o.tot); G.streak = o.rem / o.tot > .3 ? Math.min(4, G.streak + 1) : 0;
-    const v = worth(o.need) + tip + (G.mode === 1 ? 0 : G.streak * 2);
+    let v = worth(o.need) + tip + (G.mode === 1 ? 0 : G.streak * 2); v = Math.round(v * (1 + .08 * (p.gr ? p.gr[3] : 0)));
+    if (p.luck || crew(G, p)[3] > 0) { v *= 2; p.luck = 0; ev(G, 'x2', x, y, 2); }
     G.sc[G.mode === 1 ? p.team : 0] += v; G.done++; p.n = (p.n || 0) + 1;
-    if (G.q && (G.q.k === 0 || o.rem / o.tot > .5)) { G.q.c++; if (G.q.c >= G.q.n) { G.sc[0] += G.q.v; ev(G, 'quest', x, y, G.q.v); G.q = null; G.qT = 12; } }
+    if (G.q && (G.q.k === 0 || o.rem / o.tot > .5)) { G.q.c++; if (G.q.c >= G.q.n) { G.sc[0] += G.q.v; ev(G, 'quest', x, y, G.q.v); gift(G); G.q = null; G.qT = 12; } }
     if (G.mode === 2) G.left = Math.min(120, G.left + Math.max(6, 17 - G.done * .5));
     G.ord = G.ord.filter(q => q !== o); ev(G, 'cash', x, y, v);
   }
@@ -273,24 +320,32 @@ const Sim = (() => {
     if (q) q.i = ['c0']; else { const b = G.L.spawns[0]; G.fl.push({ id: G.id++, x: b[0], y: b[1], c: 'c0' }); }
   }
 
-  // players: [{x,y,dx,dy,w,g,t,z}] by slot; g/t are press counters, z = fell off
+  function gift(G) { const a = G.L.tiles.map((t, i) => t.k === 'floor' ? [i % G.L.W + .5, (i / G.L.W | 0) + .5] : 0).filter(Boolean), [x, y] = pick(G, a); G.gf.push({ id: G.id++, x, y, k: Math.floor(rnd(G) * 5), r: 24 }); ev(G, 'gift', x, y); }
+  // players: [{x,y,dx,dy,w,g,t,z,k,u,lk,gr}] by slot; g/t are press counters, z = fell off
   function step(G, dt, players) {
     G.t += dt;
     players.forEach((u, n) => {
-      const p = G.P[n] || (G.P[n] = { h: null, lg: u ? u.g : 0, lt: u ? u.t : 0, team: n % 2, n: 0 });
+      const p = G.P[n] || (G.P[n] = { h: null, lg: u ? u.g : 0, lt: u ? u.t : 0, team: n % 2, n: 0, lk: 0, gr: gearOf(), cd: 6, cm: 6, it: -1, fast: 0, luck: 0, ls: u && u.k || 0, li: u && u.u || 0 });
       if (!u) { p.off = 1; return; }
-      if (p.off) { p.off = 0; p.lg = u.g; p.lt = u.t; }
+      if (p.off) { p.off = 0; p.lg = u.g; p.lt = u.t; p.ls = u.k || 0; p.li = u.u || 0; }
+      p.lk = u.lk >= 0 && u.lk < 6 ? Math.floor(u.lk) : 0; if (u.gr !== p.rg) { p.rg = u.gr; p.gr = gearOf(u.gr); if (p.gr[4] && !p.bag && G.t < 0) { p.bag = 1; p.it = Math.floor(rnd(G) * 5); } }
       p.x = u.x; p.y = u.y; p.dx = u.dx; p.dy = u.dy; p.z = u.z;
     });
-    if (G.t < 0 || G.over) { players.forEach((u, n) => { if (u) { G.P[n].lg = u.g; G.P[n].lt = u.t; } }); return; }
+    if (G.t < 0 || G.over) { players.forEach((u, n) => { if (u) { const p = G.P[n]; p.lg = u.g; p.lt = u.t; p.ls = u.k || 0; p.li = u.u || 0; } }); return; }
     G.left -= dt; if (G.left <= 0) { G.left = 0; G.over = 1; ev(G, 'over', 0, 0); return; }
     players.forEach((u, n) => {
       const p = G.P[n]; if (!u) return;
       if (u.z) { if (p.h) { lose(G, p.h, p.x, p.y); p.h = null; } p.lg = u.g; p.lt = u.t; return; }
       if (u.g !== p.lg) { p.lg = u.g; grab(G, p); }
       if (u.t !== p.lt) { p.lt = u.t; if (p.h) { G.fl.push({ id: G.id++, x: p.x, y: p.y, c: p.h, fly: 1, vx: p.dx * 9, vy: p.dy * 9, d: 0, by: n }); p.h = null; ev(G, 'throw', p.x, p.y); } }
-      if (u.w) work(G, p, dt);
+      if ((u.k || 0) !== p.ls) { p.ls = u.k || 0; skill(G, p); }
+      if ((u.u || 0) !== p.li) { p.li = u.u || 0; use(G, p); }
+      if (u.w) work(G, p, dt * (crew(G, p)[0] > 0 ? 2.5 : 1) * (1 + .2 * p.gr[1]));
     });
+    G.P.forEach(p => { p.cd = Math.max(0, p.cd - dt); p.fast = Math.max(0, p.fast - dt); }); G.B.forEach(b => b.forEach((v, i) => { b[i] = Math.max(0, v - dt); }));
+    // gift boxes
+    if ((G.gT -= dt) <= 0) { G.gT = 17 + rnd(G) * 6; if (G.gf.length < 2) gift(G); }
+    for (const g of [...G.gf]) { g.r -= dt; const p = G.P.find(p => p && !p.off && !p.z && p.it < 0 && Math.hypot(p.x - g.x, p.y - g.y) < .65); if (p) { p.it = g.k; ev(G, 'got', g.x, g.y, g.k); } if (p || g.r <= 0) G.gf = G.gf.filter(a => a !== g); }
     // loose and flying items
     for (const f of [...G.fl]) {
       const gone = () => { G.fl = G.fl.filter(a => a !== f); };
@@ -350,7 +405,7 @@ const Sim = (() => {
       if (G.ord.length < 5) { G.ord.push(newOrder(G)); ev(G, 'order', 0, 0); }
       G.next = G.L.job.iv * rate(G.n) * (1 - Math.min(.25, G.done * .02)) * (G.done + G.ord.length < 2 ? .4 : 1);
     }
-    for (const o of [...G.ord]) if ((o.rem -= dt) <= 0) {
+    for (const o of [...G.ord]) if ((o.rem -= G.B[0][2] > 0 || G.B[1][2] > 0 ? 0 : dt) <= 0) {
       G.ord = G.ord.filter(a => a !== o); G.miss++; G.streak = 0; ev(G, 'miss', G.L.W / 2, 1);
       if (G.mode === 0) G.sc[0] = Math.max(0, G.sc[0] - 10); if (G.mode === 2) G.left = Math.max(1, G.left - 8);
       const q = G.S.find(a => a.o === o.id); if (q) { q.o = 0; q.i = []; q.p = 0; q.w = 2; }
@@ -367,9 +422,10 @@ const Sim = (() => {
       s: G.S.filter(q => q.i.length || q.ph || q.o).map(q => [q.s.n, q.ph, r2(q.p), q.i.join()]),
       f: G.fl.map(f => [f.id, r2(f.x), r2(f.y), f.c, f.fly ? r2(f.d) : -1]),
       q: G.q ? [G.q.k, G.q.n, G.q.c, Math.round(G.q.r), G.q.v] : 0,
+      p: G.P.map(p => p ? [Math.round(p.cd * 10) / 10, Math.round(p.cm), p.it, Math.round(p.fast * 10) / 10, p.luck] : 0), b: G.B.map(b => b.map(v => Math.round(v * 10) / 10)), i: G.gf.map(g => [g.id, g.x, g.y]),
       c: G.cr ? [G.cr.n, r2(G.cr.t)] : 0
     };
   }
-  return { JOBS, MODES, level, move, newBody, target, floorNear, create, step, snapshot, targets, mover, dockOpen, process, combine, worth, HOLD };
+  return { JOBS, MODES, SKILLS, ITEMS, GEAR, gearOf, level, move, newBody, target, floorNear, create, step, snapshot, targets, mover, dockOpen, process, combine, worth, HOLD };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

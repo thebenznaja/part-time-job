@@ -1,8 +1,9 @@
 // A bot that only ever does what the quest arrow says must finish jobs on every map.
 const S = require('../public/js/sim.js'), Guide = require('../public/js/guide.js'), assert = require('assert');
-function shift(j, m, n, seed) {
-  const G = S.create(j, m, 0, n, seed), L = G.L, B = L.spawns.slice(0, n).map(s => ({ x: s[0], y: s[1], dx: 0, dy: 1, w: 0, g: 0, t: 0, z: 0, busy: 0, log: [] })), dt = 1 / 30;
+function shift(j, m, n, seed, pro) {
+  const G = S.create(j, m, 0, n, seed), L = G.L, B = L.spawns.slice(0, n).map(s => ({ x: s[0], y: s[1], dx: 0, dy: 1, w: 0, g: 0, t: 0, z: 0, busy: 0, log: [], k: 0, u: 0, lk: 0 })), dt = 1 / 30;
   while (!G.over) {
+    if (pro) B.forEach((b, k) => { b.lk = (k + seed) % 6; if (G.t > 0 && G.P[k]) { if (G.P[k].cd <= 0 && G.ord.length) b.k ^= 1; if (G.P[k].it >= 0 && G.ord.length) b.u ^= 1; if (G.gf[0] && G.P[k].it < 0 && b.busy <= 0 && !b.todo && !b.plan) { G.P[k].it = G.gf[0].k; G.gf.shift(); b.busy = 1.4; } } });
     if (G.t > 0) B.forEach((b, k) => {
       b.busy -= dt; if (b.busy > 0) return; if (b.plan) { const q = b.plan; b.plan = null; Object.assign(b, q.at); b.busy = .15; b.todo = q.g; return; }
       if (b.todo) { const g = b.todo; b.todo = null; if (g.hold) return; if (g.act === 'g') { b.g++; b.busy = .25; } return; }
@@ -18,6 +19,7 @@ function shift(j, m, n, seed) {
 }
 S.JOBS.forEach((job, j) => job.maps.forEach((map, m) => {
   const r = [1, 2, 4].map(n => { const a = [1, 2, 3, 4].map(s => shift(j, m, n, s * 77)); return { n, min: Math.min(...a.map(q => q.d)), avg: a.reduce((v, q) => v + q.sc, 0) / 4, miss: a.reduce((v, q) => v + q.m, 0) / 4 }; });
-  console.log(map.name.padEnd(22), r.map(q => `${q.n}P: min jobs ${q.min} avg ฿${q.avg.toFixed(0)} miss ${q.miss} (stars ${S.targets(q.n, j, m)})`).join(' | ')); if (r[0].min < 3 && process.env.V) console.log('  LOW', shift(j, m, 1, 77).log.filter((a, i, l) => a !== l[i - 1]).slice(0, 40).join(' > '));
+  const pro = [1, 2, 4].map(n => [1, 2, 3, 4, 5, 6].reduce((v, s) => v + shift(j, m, n, s * 77, 1).sc, 0) / 6);
+  console.log(map.name.padEnd(22), r.map(q => `${q.n}P: min jobs ${q.min} avg ฿${q.avg.toFixed(0)}, with skills+items ฿${pro[r.indexOf(q)].toFixed(0)} (stars ${S.targets(q.n, j, m)})`).join(' | ')); if (r[0].min < 3 && process.env.V) console.log('  LOW', shift(j, m, 1, 77).log.filter((a, i, l) => a !== l[i - 1]).slice(0, 40).join(' > '));
   r.forEach(q => assert(q.min >= 2, 'guide stalls on ' + map.name));
 }));

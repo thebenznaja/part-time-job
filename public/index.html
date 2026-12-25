@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Part Time Job</title>
-<meta name="claude:search" content="Part Time Job is a Thai-language 3D co-op party game about chaotic part-time shifts. One to four players share a small map, sort laundry, pack parcels, grow flowers or repair cars against the clock, online with a room code or on one keyboard. Pastel stop-motion clay look with smiling machines and six big-eyed clay part-timers; a quest card and bouncing arrow show each next step; a frantic time-management multiplayer game.">
+<meta name="claude:search" content="Part Time Job is a Thai-language 3D co-op party game about chaotic part-time shifts. One to four players share a small map, sort laundry, pack parcels, grow flowers or repair cars against the clock, online with a room code or on one keyboard. Pastel stop-motion clay look with smiling machines and six big-eyed clay part-timers; a quest card and bouncing arrow show each next step; every worker has a skill, gift boxes drop items, and a shop sells upgrades; a frantic time-management multiplayer game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mali:wght@600;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
@@ -19,6 +19,7 @@
     <button id="lookL" class="sq" aria-label="ตัวก่อนหน้า">‹</button><img id="face" alt=""><button id="lookR" class="sq" aria-label="ตัวถัดไป">›</button>
     <div class="grow"><label for="nick">ชื่อบนป้าย</label><input id="nick" maxlength="12" autocomplete="off"><div id="cols" class="cols"></div></div>
   </div>
+  <div id="skill" class="skill"></div>
   <button id="solo" class="big">เล่นเครื่องนี้</button>
   <div class="online">
     <button id="host" class="big alt" disabled>เปิดห้องออนไลน์</button>
@@ -34,19 +35,22 @@
   <h3>อาชีพ</h3><div id="jobs" class="jobs"></div>
   <h3>สถานที่</h3><div id="maps" class="maps"></div>
   <h3>รูปแบบ</h3><div id="modes" class="maps"></div>
+  <h3 class="row">ร้านอุปกรณ์ <span id="bank"></span></h3><div id="shop" class="shop"></div>
+  <h3>ของในกล่องของขวัญ</h3><ul id="goods" class="goods"></ul>
   <h3>ใบสอนงาน</h3><ol id="how"></ol>
   <div class="go"><button id="two" class="alt"></button><button id="start" class="big">เริ่มกะ</button><p id="waitm" class="small">รอหัวหน้าห้องเริ่มกะ</p></div>
 </main>
 
 <div id="hud">
   <div id="orders"></div>
-  <div id="quests"><div id="q0" class="quest" hidden></div><div id="q1" class="quest" hidden></div><div id="bonus" hidden></div></div>
+  <div id="quests"><div id="kit0" class="kit" hidden><div></div><div></div></div><div id="q0" class="quest" hidden></div><div id="kit1" class="kit" hidden><div></div><div></div></div><div id="q1" class="quest" hidden></div><div id="bonus" hidden></div></div>
   <div id="note" role="status"></div>
+  <div id="buff"></div>
   <div class="clock"><b id="score">0</b><span id="stars"></span><b id="time">2:30</b></div>
   <div class="tools"><button id="help" class="sq" aria-label="ลูกศรช่วยเหลือ" title="ลูกศรช่วยเหลือ">?</button><button id="mute" class="sq"></button><button id="quit" class="sq" aria-label="ออกจากกะ">✕</button></div>
   <div id="hint"></div>
   <div id="stick"><i></i></div>
-  <div id="btns"><button data-b="t">โยน</button><button data-b="w">ทำงาน</button><button data-b="d">พุ่ง</button><button data-b="g">หยิบ/วาง</button></div>
+  <div id="btns"><button data-b="u" id="bu" class="cell" aria-label="ใช้ของ"></button><button data-b="k" id="bk" class="cell" aria-label="สกิล"></button><button data-b="t">โยน</button><button data-b="w">ทำงาน</button><button data-b="d">พุ่ง</button><button data-b="g">หยิบ/วาง</button></div>
 </div>
 
 <div id="count" aria-live="assertive"></div>
