@@ -2,38 +2,38 @@
 // Items are short strings ("la0" = dirty shirt) so a whole snapshot fits in one 4 KB message.
 const Sim = (() => {
   const JOBS = [
-    { id: 'wash', name: 'ร้านซักรีด', tag: 'แยกสี ซัก อบ พับ ห้ามผ้าสีตก', color: '#8aa86a', iv: 16,
+    { id: 'wash', name: 'ร้านซักรีด', tag: 'แยกสี ซัก อบ พับ ห้ามผ้าสีตก', color: '#6fcdbf', iv: 16,
       steps: ['หยิบผ้าจากตะกร้า ใส่เครื่องซักได้ทีละ 2 ชิ้น สีเดียวกันเท่านั้น', 'กดทำงานเพื่อเปิดเครื่อง แล้วย้ายผ้าเปียกไปอบ เอาออกช้าผ้าไหม้', 'วางบนโต๊ะพับ กดทำงานค้างไว้', 'รวมผ้าพับบนโต๊ะให้ครบตามใบสั่ง แล้วส่งที่ช่องรับผ้า'],
       show: [['la0', 'lb0'], ['la1', 'la2'], ['Fa'], ['Fab']],
       maps: [
         { name: 'ซอยสบู่ฟู', twist: 'พื้นฟองสบู่ลื่นไถล', g: [
           '#abc#WWW#DDD#O#', '#.............#', '#.............#', 'T....~~~~~....G', 'T....~TTT~....G', 'T....~~~~~....G', '#.............#', '#.............#', '##X##TT#TT##O##'] },
-        { name: 'เรือซักผ้าข้ามสมุทร', twist: 'เรือโคลง ตัวไหลซ้ายขวา', tilt: 1.7, scene: 'sea', g: [
+        { name: 'เรือซักผ้าข้ามสมุทร', goal: 0.6, twist: 'เรือโคลง ตัวไหลซ้ายขวา', tilt: 1.7, scene: 'sea', g: [
           '##ab#WW###DD###', '#......T......#', 'c......T......O', '#......T......#', 'T.............T', 'T.............T', '#......T......#', 'G......T......O', '##GG#TT###XX###'] }] },
-    { id: 'ware', name: 'คลังพัสดุ', tag: 'แพ็ก ปิดเทป ตีตรา ส่งให้ทันรถ', color: '#d8693c', iv: 17,
+    { id: 'ware', name: 'คลังพัสดุ', tag: 'แพ็ก ปิดเทป ตีตรา ส่งให้ทันรถ', color: '#ff9a6e', iv: 17,
       steps: ['หยิบกล่อง แล้วเติมของจากชั้นให้ครบตามใบสั่ง', 'วางที่เครื่องปิดเทป กดทำงานค้างไว้', 'ตีตราปลายทางที่แท่นตราสีเดียวกับใบสั่ง', 'ส่งขึ้นรถสีเดียวกัน ประตูรถผลัดกันปิด ดูไฟให้ดี'],
       show: [['K', 'ga'], ['Jab'], ['Zab1'], ['Zab1']],
       maps: [
-        { name: 'คลังด่วนสายพาน', twist: 'สายพานวนพาคนและของไหล', g: [
+        { name: 'คลังด่วนสายพาน', goal: 1.5, twist: 'สายพานวนพาคนและของไหล', g: [
           '#aabbKK##ccdd##', '#.............#', 'T.............G', '#..>>>>>>>v...G', 'T..^.TTT..v...#', '#..^<<<<<<<...#', 'T.............X', '#.............#', '#1#2#3##A#B#C##'] },
-        { name: 'กะดึกไฟดับ', twist: 'มืด เห็นแค่รอบตัว', dark: 1, scene: 'night', g: [
+        { name: 'กะดึกไฟดับ', goal: 1.4, twist: 'มืด เห็นแค่รอบตัว', dark: 1, scene: 'night', g: [
           '#abKK##T##cd###', '#.....#.#.....#', '1.............G', '2.....T.T.....G', '3.....T.T.....#', '#.............#', 'T.....#.#.....T', '#.............X', '##A###B####C###'] }] },
-    { id: 'bloom', name: 'ร้านดอกไม้', tag: 'ปลูก รดน้ำ จัดช่อ ไล่นกจอมขโมย', color: '#d3727e', iv: 17,
+    { id: 'bloom', name: 'ร้านดอกไม้', tag: 'ปลูก รดน้ำ จัดช่อ ไล่นกจอมขโมย', color: '#f58bb0', iv: 17,
       steps: ['หย่อนเมล็ดลงแปลง', 'ถือบัวรดน้ำ หันหาแปลงแล้วกดทำงานค้าง น้ำหมดเติมที่ก๊อก', 'เก็บตอนบานก่อนจะเหี่ยว นกมาเมื่อไรให้วิ่งไล่', 'รวมดอกบนโต๊ะ ห่อที่โต๊ะริบบิ้น แล้วส่ง'],
       show: [['sa', 'sb'], ['c3'], ['fa', 'fb'], ['wabc']],
       maps: [
         { name: 'สวนดาดฟ้า', twist: 'นกบินมาจิกบ่อย', crow: 13, scene: 'roof', g: [
           '##abc##H##GG#O#', '#.............#', 'Q..PP..PP..PP.T', '#.............T', '#.............T', 'Q..PP..PP..PP.T', '#.............#', '##X##TTTT##HO##'] },
-        { name: 'ตลาดน้ำยามเช้า', twist: 'ข้ามด้วยแพ หรือโยนของข้ามฝั่ง', crow: 24, scene: 'river',
+        { name: 'ตลาดน้ำยามเช้า', goal: 0.6, twist: 'ข้ามด้วยแพ หรือโยนของข้ามฝั่ง', crow: 24, scene: 'river',
           movers: [{ x: 5, y: 2, w: 2, h: 2, dx: 3, per: 9, ph: 0 }, { x: 5, y: 5, w: 2, h: 2, dx: 3, per: 9, ph: .5 }], g: [
           '#abc#     #GG##', '#...Q     T...O', 'H....     ....#', 'P....     ....T', 'P....     ....T', 'P....     ....O', 'H....     ....#', '#...Q     T...X', '#PPP#     #TT##'] }] },
-    { id: 'fix', name: 'อู่ซ่อมรถ', tag: 'เติมลม เชื่อมเหล็ก ผสมสี', color: '#4f8296', iv: 15,
-      steps: ['ดูป้ายเหนือรถว่าขาดอะไร', 'ยางต้องเติมลม เหล็กต้องเชื่อม กดทำงานค้างไว้', 'ผสมสีบนโต๊ะ แดง+เหลือง=ส้ม แดง+น้ำเงิน=ม่วง เหลือง+น้ำเงิน=เขียว', 'ใส่ครบแล้วกดทำงานค้างที่รถเพื่อขันน็อตส่งมอบ'],
+    { id: 'fix', name: 'อู่ซ่อมรถ', tag: 'เติมลม เชื่อมเหล็ก ผสมสี', color: '#7d9cf0', iv: 15,
+      steps: ['ดูป้ายเหนือรถว่าขาดอะไร', 'ยางต้องเติมลม เหล็กต้องเชื่อม กดทำงานค้างไว้', 'ถือถังสีไปตักอีกสีเพื่อผสม แดง+เหลือง=ส้ม แดง+น้ำเงิน=ม่วง เหลือง+น้ำเงิน=เขียว', 'ใส่ครบแล้วกดทำงานค้างที่รถเพื่อขันน็อตส่งมอบ'],
       show: [['t1', 'po'], ['t0', 'e0'], ['pr', 'py', 'po'], ['e1']],
       maps: [
-        { name: 'อู่ลุงสปริง', twist: 'รถเข้าพร้อมกัน 3 ช่อง', g: [
+        { name: 'อู่ลุงสปริง', goal: 1.9, twist: 'รถเข้าพร้อมกัน 3 ช่อง', g: [
           '#aa#ee#ryb#UU##', '#.............#', 'N.............T', 'N.............T', '#..11..22..33.#', '#..11..22..33.#', '#.............#', '#.............#', '##TT##XX##TT###'] },
-        { name: 'สถานีโคจร 7', twist: 'ตัวลอยเบรกยาก มีประตูวาร์ป', glide: 1, scene: 'space', g: [
+        { name: 'สถานีโคจร 7', goal: 1.9, twist: 'ตัวลอยเบรกยาก มีประตูวาร์ป', glide: 1, scene: 'space', g: [
           '#aa##   ##ryb##', '#....   .....T#', 'U.(..   ..)...T', 'U....   ......T', '#.11.......22.#', '#.11.......22.#', 'e....   ......#', 'e..33   ..NN.T#', '#..33   .X...##', '###############'] }] }
   ];
   const MODES = [
@@ -175,7 +175,7 @@ const Sim = (() => {
   const HOLD = { table: 1, work: 1, stamp: 1, pump: 1, weld: 1 };
 
   function create(j, m, mode, n, seed) {
-    const L = level(j, m), G = { j, m, mode, n, L, t: -3.5, left: MODES[mode].time, sc: [0, 0], ord: [], fl: [], ev: [], es: 0, id: 1, next: .5, streak: 0, done: 0, miss: 0, over: 0, seed: seed || 1, P: [], cr: null, crT: L.src.crow || 0 };
+    const L = level(j, m), G = { j, m, mode, n, L, t: -3.5, left: MODES[mode].time, sc: [0, 0], ord: [], fl: [], ev: [], es: 0, id: 1, next: .5, streak: 0, done: 0, miss: 0, over: 0, seed: seed || 1, P: [], q: null, qT: 14, qn: 0, cr: null, crT: L.src.crow || 0 };
     G.S = L.st.map(s => ({ s, i: s.a === 'can' ? ['c3'] : [], ph: 0, p: 0, o: 0, w: 1 }));
     return G;
   }
@@ -184,7 +184,7 @@ const Sim = (() => {
   const ev = (G, k, x, y, v) => { G.ev.push([++G.es, k, +x.toFixed(1), +y.toFixed(1), v || 0]); if (G.ev.length > 10) G.ev.shift(); };
   const mid = q => [q.s.x + q.s.w / 2, q.s.y + q.s.h / 2];
   const rate = n => [1, 1, .72, .58, .5][n] || 1;
-  function targets(n) { return [60, 140, 230].map(v => Math.round(v / rate(n) / 10) * 10); }
+  function targets(n, j, m) { return [60, 140, 230].map(v => Math.round(v * (JOBS[j].maps[m].goal || 1) / rate(n) / 10) * 10); }
 
   function newOrder(G) {
     const id = G.L.job.id, hard = Math.min(1, G.done / 8); let need;
@@ -196,7 +196,7 @@ const Sim = (() => {
       const c = ['t1', 'e1', 'p' + pick(G, hard > .2 ? 'rybovg' : 'rybo')].sort(() => rnd(G) - .5);
       need = c.slice(0, 1 + (rnd(G) < .55) + (rnd(G) < hard * .6)).join();
     }
-    const tot = (id === 'fix' ? 70 : 78) - hard * 14;
+    const tot = (id === 'fix' ? 70 : 78) + (G.n === 1 ? 24 : 8) - hard * 14;
     return { id: G.id++, need, rem: tot, tot, v: 0 };
   }
   const worth = need => need.includes(',') || /^[tep]/.test(need) ? 16 + 12 * need.split(',').length : 18 + 10 * need.replace(/[^a-d]/g, '').length;
@@ -204,6 +204,7 @@ const Sim = (() => {
     const tip = Math.round(12 * o.rem / o.tot); G.streak = o.rem / o.tot > .3 ? Math.min(4, G.streak + 1) : 0;
     const v = worth(o.need) + tip + (G.mode === 1 ? 0 : G.streak * 2);
     G.sc[G.mode === 1 ? p.team : 0] += v; G.done++; p.n = (p.n || 0) + 1;
+    if (G.q && (G.q.k === 0 || o.rem / o.tot > .5)) { G.q.c++; if (G.q.c >= G.q.n) { G.sc[0] += G.q.v; ev(G, 'quest', x, y, G.q.v); G.q = null; G.qT = 12; } }
     if (G.mode === 2) G.left = Math.min(120, G.left + Math.max(6, 17 - G.done * .5));
     G.ord = G.ord.filter(q => q !== o); ev(G, 'cash', x, y, v);
   }
@@ -321,7 +322,7 @@ const Sim = (() => {
       }
       if (k === 'dryer') {
         if (q.ph === 1 && (q.p += dt / 6) >= 1) { q.i = q.i.map(c => c === 'lx' ? c : 'l' + c[1] + '2'); q.ph = 2; q.p = 0; ev(G, 'ding', ...mid(q)); }
-        else if (q.ph === 2 && q.p < 1 && (q.p += dt / 11) >= 1) { q.i = q.i.map(() => 'lx'); ev(G, 'bad', ...mid(q)); }
+        else if (q.ph === 2 && q.p < 1 && (q.p += dt / 17) >= 1) { q.i = q.i.map(() => 'lx'); ev(G, 'bad', ...mid(q)); }
       }
       if (k === 'plot') {
         if (q.ph === 2 && (q.p += dt / 8) >= 1) { q.ph = 3; q.p = 0; ev(G, 'ding', ...mid(q)); }
@@ -338,6 +339,11 @@ const Sim = (() => {
         else if (G.cr.t > 5.5) { q.ph = 0; q.p = 0; q.i = []; G.cr = null; ev(G, 'bad', x, y); }
         if (!G.cr) G.crT = G.L.src.crow * (.8 + rnd(G) * .5);
       } else if ((G.crT -= dt) <= 0) { const a = G.S.filter(q => q.s.k === 'plot' && (q.ph === 3 || q.ph === 2 && q.p > .4)); if (a.length) { G.cr = { n: pick(G, a).s.n, t: 0 }; ev(G, 'crow', 0, 0); } else G.crT = 2; }
+    }
+    // bonus quest: 0 = finish n jobs in time, 1 = finish one while it is still fresh
+    if (G.mode !== 1) {
+      if (G.q) { if ((G.q.r -= dt) <= 0) { ev(G, 'qfail', 0, 0); G.q = null; G.qT = 10; } }
+      else if ((G.qT -= dt) <= 0 && G.left > 40) { const k = G.qn++ % 2; G.q = k ? { k, n: 1, c: 0, r: 40, v: 15 } : { k, n: 1 + Math.min(3, Math.ceil(G.n / 2)), c: 0, r: 50, v: 30 }; ev(G, 'qnew', 0, 0, k); }
     }
     // orders
     if (G.L.job.id !== 'fix' && ((G.next -= dt) <= 0 || !G.ord.length && G.next > 2 && (G.next = 2, false))) {
@@ -360,6 +366,7 @@ const Sim = (() => {
       o: G.ord.map(o => [o.id, o.need, Math.round(o.rem * 10) / 10, Math.round(o.tot), o.v]),
       s: G.S.filter(q => q.i.length || q.ph || q.o).map(q => [q.s.n, q.ph, r2(q.p), q.i.join()]),
       f: G.fl.map(f => [f.id, r2(f.x), r2(f.y), f.c, f.fly ? r2(f.d) : -1]),
+      q: G.q ? [G.q.k, G.q.n, G.q.c, Math.round(G.q.r), G.q.v] : 0,
       c: G.cr ? [G.cr.n, r2(G.cr.t)] : 0
     };
   }

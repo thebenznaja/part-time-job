@@ -12,7 +12,7 @@ const Snd = (() => {
     ok: () => tone(420, .08, 'triangle', .3, 200), put: () => tone(300, .09, 'triangle', .3, -120), no: () => tone(150, .14, 'square', .1, -40), done: () => seq([660, 880], .07), start: () => tone(180, .3, 'sawtooth', .08, 160),
     ding: () => seq([988, 1318], .1, .3, 'sine'), water: () => seq([900, 700, 1000], .05, .08, 'sine', .15), cash: () => seq([784, 988, 1175, 1568], .06, .22), miss: () => seq([300, 220], .14, .25, 'sawtooth', .12), bad: () => seq([260, 180], .12, .2, 'square', .1),
     splash: () => tone(700, .35, 'sine', .3, -600), throw: () => tone(350, .18, 'sine', .25, 500), order: () => seq([660, 660], .09, .07, 'square', .07), crow: () => seq([520, 430], .12, .1, 'sawtooth', .15), shoo: () => tone(500, .25, 'triangle', .3, 700), tele: () => tone(300, .3, 'sine', .3, 1200),
-    dash: () => tone(220, .12, 'sawtooth', .06, 200), tick: () => tone(700, .06, 'square', .1), go: () => seq([523, 784], .1, .3), over: () => seq([784, 659, 523, 392], .16, .3), star: () => seq([880, 1175], .07, .3)
+    dash: () => tone(220, .12, 'sawtooth', .06, 200), tick: () => tone(700, .06, 'square', .1), go: () => seq([523, 784], .1, .3), over: () => seq([784, 659, 523, 392], .16, .3), quest: () => seq([784, 988, 1175, 1568, 1976], .08, .3, 'sine'), qnew: () => seq([880, 1108, 1318], .09, .2, 'sine', .2), qfail: () => tone(300, .2, 'triangle', .15, -100), star: () => seq([880, 1175], .07, .3)
   };
   const SONG = [{ b: 116, s: [0, 2, 4, 7, 9], r: 57, w: 'sine' }, { b: 124, s: [0, 3, 5, 7, 10], r: 52, w: 'square' }, { b: 104, s: [0, 2, 4, 7, 11], r: 60, w: 'triangle' }, { b: 132, s: [0, 2, 5, 7, 10], r: 50, w: 'sawtooth' }];
   function tune() {

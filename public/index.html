@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Part Time Job</title>
-<meta name="claude:search" content="Part Time Job is a Thai-language 3D co-op party game about chaotic part-time shifts. One to four players share a small map, sort laundry, pack parcels, grow flowers or repair cars against the clock, online with a room code or on one keyboard. Hand-made stop-motion clay look with six clay part-timers; a frantic time-management multiplayer game.">
+<meta name="claude:search" content="Part Time Job is a Thai-language 3D co-op party game about chaotic part-time shifts. One to four players share a small map, sort laundry, pack parcels, grow flowers or repair cars against the clock, online with a room code or on one keyboard. Pastel stop-motion clay look with smiling machines and six big-eyed clay part-timers; a quest card and bouncing arrow show each next step; a frantic time-management multiplayer game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mali:wght@600;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-s="menu">
@@ -13,7 +13,7 @@
 <canvas id="ov" aria-hidden="true"></canvas>
 
 <main id="menu" class="side">
-  <div class="top"><h1>Part Time Job</h1><claude-share></claude-share></div>
+  <div class="top"><h1 aria-label="Part Time Job"><span>Part</span> <span>Time</span> <span>Job</span></h1><claude-share></claude-share></div>
   <p class="lead">รับจ้างป่วนด้วยกัน 1 ถึง 4 คน เลือกอาชีพ แล้วทำกะให้รอด</p>
   <div class="me">
     <button id="lookL" class="sq" aria-label="ตัวก่อนหน้า">‹</button><img id="face" alt=""><button id="lookR" class="sq" aria-label="ตัวถัดไป">›</button>
@@ -40,8 +40,10 @@
 
 <div id="hud">
   <div id="orders"></div>
+  <div id="quests"><div id="q0" class="quest" hidden></div><div id="q1" class="quest" hidden></div><div id="bonus" hidden></div></div>
+  <div id="note" role="status"></div>
   <div class="clock"><b id="score">0</b><span id="stars"></span><b id="time">2:30</b></div>
-  <div class="tools"><button id="mute" class="sq"></button><button id="quit" class="sq" aria-label="ออกจากกะ">✕</button></div>
+  <div class="tools"><button id="help" class="sq" aria-label="ลูกศรช่วยเหลือ" title="ลูกศรช่วยเหลือ">?</button><button id="mute" class="sq"></button><button id="quit" class="sq" aria-label="ออกจากกะ">✕</button></div>
   <div id="hint"></div>
   <div id="stick"><i></i></div>
   <div id="btns"><button data-b="t">โยน</button><button data-b="w">ทำงาน</button><button data-b="d">พุ่ง</button><button data-b="g">หยิบ/วาง</button></div>
@@ -53,6 +55,7 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="js/sim.js"></script>
+<script src="js/guide.js"></script>
 <script src="js/render.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/net.js"></script>

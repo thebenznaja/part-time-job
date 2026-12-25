@@ -65,7 +65,7 @@ function paintLobby() {
   const J = Sim.JOBS[lob.job], ro = host ? '' : 'ro', b = (sel, fn, ...c) => { const x = el('button', { className: ro, onclick: () => host && fn() }, ...c); x.setAttribute('aria-pressed', sel); return x; };
   $('lobt').textContent = room ? 'ห้องพักพนักงาน' : 'เลือกกะ'; $('codeb').hidden = !room; $('codeb').textContent = code;
   $('crew').replaceChildren(...[0, 1, 2, 3].filter(i => room || i < 2).map(i => cs[i] ? el('div', {}, pic('who', cs[i].lk << 3 | cs[i].co), cs[i].nm) : el('div', { className: 'none', textContent: 'ว่าง' })));
-  $('jobs').replaceChildren(...Sim.JOBS.map((j, i) => { const x = b(i === lob.job, () => setLob({ job: i, map: 0 }), el('b', { textContent: j.name }), el('span', { textContent: j.tag })); x.style.setProperty('--c', ['#5d7a42', '#b3502a', '#a94a5c', '#3d6b80'][i]); return x; }));
+  $('jobs').replaceChildren(...Sim.JOBS.map((j, i) => { const x = b(i === lob.job, () => setLob({ job: i, map: 0 }), el('b', { textContent: j.name }), el('span', { textContent: j.tag })); x.style.setProperty('--c', ['#1f8a7c', '#c9521f', '#c93b73', '#4a64c9'][i]); return x; }));
   $('maps').replaceChildren(...J.maps.map((m, i) => { const s = best[`${lob.job}/${i}`] || 0; return b(i === lob.map, () => setLob({ map: i }), m.name, el('span', { textContent: m.twist }), el('span', { textContent: s ? `ดีสุด ${s} ดาว` : 'ยังไม่มีดาว' })); }));
   $('modes').replaceChildren(...Sim.MODES.map((m, i) => b(i === lob.mode, () => setLob({ mode: i }), m.name, el('span', { textContent: m.desc }))));
   $('how').replaceChildren(...J.steps.map((s, i) => el('li', {}, el('i', {}, ...J.show[i].map(c => pic(c))), s)));
@@ -82,10 +82,10 @@ function begin() {
   loadMap(); const L = Sim.level(lob.job, lob.map); bodies = []; remote = {}; floats = []; evSeen = 0; snap = null; clock = -3.5; acc = 0; stale = 0; lastSt = null;
   lob.slots.forEach((id, n) => { if (id === myId() || id === 'p2') { const b = Sim.newBody(...L.spawns[n]); Object.assign(b, { slot: n, dev: id === 'p2' ? 1 : 0, g: 0, t: 0, w: 0 }); bodies.push(b); } });
   G = host ? Sim.create(lob.job, lob.map, lob.mode, lob.slots.length, Date.now() % 1e9) : null; if (G) snap = Sim.snapshot(G);
-  $('orders').replaceChildren(); ordEls.clear(); show('play'); Snd.boot(); Snd.music(lob.job); begin.n = 4; if (!bodies.length) toast('กะเริ่มแล้ว ดูไปก่อน รอบหน้าได้ลงงาน');
+  $('orders').replaceChildren(); ordEls.clear(); adv = []; notes = []; noteT = 0; ['q0', 'q1', 'bonus'].forEach(i => { $(i).hidden = true; $(i).dataset.k = ''; }); $('note').classList.remove('on'); show('play'); Snd.boot(); Snd.music(lob.job); begin.n = 4; if (!bodies.length) toast('กะเริ่มแล้ว ดูไปก่อน รอบหน้าได้ลงงาน');
 }
 function finish() {
-  show('end'); Snd.music(-1); const s = snap || { sc: [0, 0], d: 0, m: 0, n: [] }, T = Sim.targets(lob.slots.length), team = lob.mode === 1, ot = lob.mode === 2;
+  show('end'); Snd.music(-1); const s = snap || { sc: [0, 0], d: 0, m: 0, n: [] }, T = Sim.targets(lob.slots.length, lob.job, lob.map), team = lob.mode === 1, ot = lob.mode === 2;
   const stars = team ? 0 : ot ? [70, 150, 240].filter(v => s.t >= v).length : T.filter(v => s.sc[0] >= v).length;
   $('endt').textContent = team ? s.sc[0] === s.sc[1] ? 'เสมอกัน' : s.sc[0] > s.sc[1] ? 'ทีมแดงชนะ' : 'ทีมฟ้าชนะ' : ['โดนหักเงินเดือน', 'ผ่านทดลองงาน', 'พนักงานดีเด่น', 'เลื่อนขั้นเลย'][stars];
   $('ends').innerHTML = team ? '' : [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="${i < stars ? '#ffc21a' : '#ddd7e8'}" d="M12 1.8l3 6.7 7.2.8-5.4 4.9 1.5 7.2L12 17.8l-6.3 3.6 1.5-7.2L1.8 9.3l7.2-.8z"/></svg>`).join('');
@@ -142,7 +142,7 @@ function needIcons(n) { if (/^[!tep]/.test(n)) return n.split(',').map(c => [c.r
 function hud() {
   const s = snap; $('time').textContent = mmss(s.l); $('time').classList.toggle('low', s.l < 20);
   const team = lob.mode === 1; $('score').textContent = team ? `${s.sc[0]} : ${s.sc[1]}` : '฿' + s.sc[0];
-  if (lob.mode === 0) { const T = Sim.targets(lob.slots.length); $('stars').innerHTML = `<i style="width:${Math.min(100, num(s.sc[0]) / T[2] * 100)}%"></i>` + T.slice(0, 2).map(v => `<u style="left:${v / T[2] * 100}%"></u>`).join(''); } $('stars').hidden = lob.mode !== 0;
+  if (lob.mode === 0) { const T = Sim.targets(lob.slots.length, lob.job, lob.map); $('stars').innerHTML = `<i style="width:${Math.min(100, num(s.sc[0]) / T[2] * 100)}%"></i>` + T.slice(0, 2).map(v => `<u style="left:${v / T[2] * 100}%"></u>`).join(''); } $('stars').hidden = lob.mode !== 0;
   const seen = new Set();
   s.o.forEach(o => {
     seen.add(o[0]); let e = ordEls.get(o[0]);
@@ -157,9 +157,9 @@ function overlay(who, dt) {
   const W = innerWidth, H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2); if (ov.width !== Math.round(W * dpr) || ov.height !== Math.round(H * dpr)) { ov.width = Math.round(W * dpr); ov.height = Math.round(H * dpr); }
   cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H); if (screen !== 'play' && screen !== 'end' || !snap) return;
   const L = View.L, [ax] = View.project(0, 0, L.H / 2), [bx] = View.project(L.W, 0, L.H / 2), u = Math.max(26, (bx - ax) / L.W), t = performance.now() / 1000;
-  const bar = (x, y, p, c) => { const w = u * .95, h = Math.max(7, u * .16); cx.fillStyle = '#46291f'; cx.beginPath(); cx.roundRect(x - w / 2 - 2, y - 2, w + 4, h + 4, h); cx.fill(); cx.fillStyle = c; cx.beginPath(); cx.roundRect(x - w / 2, y, Math.max(h, w * Math.min(1, p)), h, h); cx.fill(); };
+  const bar = (x, y, p, c) => { const w = u * .95, h = Math.max(7, u * .16); cx.fillStyle = '#5b3566'; cx.beginPath(); cx.roundRect(x - w / 2 - 2, y - 2, w + 4, h + 4, h); cx.fill(); cx.fillStyle = c; cx.beginPath(); cx.roundRect(x - w / 2, y, Math.max(h, w * Math.min(1, p)), h, h); cx.fill(); };
   const bubble = (x, y, codes) => { const z = u * .62, w = codes.length * z + 8; cx.fillStyle = '#fff'; cx.beginPath(); cx.roundRect(x - w / 2, y - z - 4, w, z + 8, 9); cx.fill(); codes.forEach(([c, d], i) => { cx.globalAlpha = d ? .3 : 1; const im = small(c); if (im.complete) cx.drawImage(im, x - w / 2 + 4 + i * z, y - z, z, z); cx.globalAlpha = 1; if (d) { cx.strokeStyle = '#1c9a4b'; cx.lineWidth = 4; cx.beginPath(); const a = x - w / 2 + 4 + i * z; cx.moveTo(a + z * .25, y - z * .45); cx.lineTo(a + z * .45, y - z * .25); cx.lineTo(a + z * .8, y - z * .75); cx.stroke(); } }); };
-  const mark = (x, y, s, c) => { const r = u * .24; cx.fillStyle = c; cx.beginPath(); cx.arc(x, y + Math.sin(t * 7) * 3, r, 0, 7); cx.fill(); cx.fillStyle = '#fff'; cx.font = `600 ${r * 1.5}px Mitr`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(s, x, y + 1 + Math.sin(t * 7) * 3); };
+  const mark = (x, y, s, c) => { const r = u * .24; cx.fillStyle = c; cx.beginPath(); cx.arc(x, y + Math.sin(t * 7) * 3, r, 0, 7); cx.fill(); cx.fillStyle = '#fff'; cx.font = `600 ${r * 1.5}px Mali`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(s, x, y + 1 + Math.sin(t * 7) * 3); };
   snap.s.forEach(q => {
     const s = L.st[q[0]]; if (!s) return; const X = s.x + s.w / 2, Z = s.y + s.h / 2, [x, y] = View.project(X, s.k === 'bay' ? 1.5 : 1.25, Z), it = q[3] ? q[3].split(',') : [];
     if (s.k === 'washer' || s.k === 'dryer') { if (q[1] === 1) bar(x, y, q[2], s.k === 'washer' ? '#5fd0f5' : '#ffb35c'); if (q[1] === 0 && it.length) bubble(x, y, it.map(c => [c, 0])); if (q[1] === 2 && it[0] !== 'lx') { if (s.k === 'dryer' && q[2] > .35) { if (q[2] < .7 || t * 5 % 1 < .6) mark(x, y - 6, '!', '#e8372c'); bar(x, y + u * .3, q[2], '#e8372c'); } else mark(x, y - 6, '✓', '#1c9a4b'); } }
@@ -169,13 +169,33 @@ function overlay(who, dt) {
   });
   if (snap.c && snap.c[1] > .8) { const s = L.st[snap.c[0]], [x, y] = View.project(s.x + .5, 1.9, s.y + .5); bar(x, y - 12, (snap.c[1] - .8) / 4.7, '#e8372c'); }
   const mine = bodies[0]; bodies.forEach(b => { if (b.dead > 0 || clock < -9) return; const s = Sim.target(L, b); if (!s) return; const top = s.k === 'bay' ? .12 : s.k === 'plot' ? .45 : .7, P = [[0, 0], [s.w, 0], [s.w, s.h], [0, s.h]].map(c => View.project(s.x + c[0], top, s.y + c[1])); cx.strokeStyle = '#fff'; cx.lineWidth = Math.max(3, u * .07); cx.lineJoin = 'round'; cx.beginPath(); P.forEach((p, i) => i ? cx.lineTo(...p) : cx.moveTo(...p)); cx.closePath(); cx.stroke(); });
-  if (lob.slots.length > 1) who.forEach((p, i) => { if (!p || p.z > 0) return; const [x, y] = View.project(p.x, 1.76, p.y); cx.font = '500 14px Mitr'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const w = cx.measureText(p.nm).width + 14; cx.fillStyle = lob.mode === 1 ? i % 2 ? '#1f66c0' : '#c92f26' : p.me ? '#46291f' : 'rgb(70 41 31/.66)'; cx.beginPath(); cx.roundRect(x - w / 2, y - 22, w, 21, 7); cx.fill(); cx.fillStyle = '#fff'; cx.fillText(p.nm, x, y - 11); });
-  floats = floats.filter(f => (f.t += dt) < 1.4); floats.forEach(f => { const [x, y] = View.project(f.x, 1.5 + f.t, f.y); cx.font = `600 ${Math.round(u * .62)}px Mitr`; cx.textAlign = 'center'; cx.lineWidth = 6; cx.strokeStyle = '#46291f'; cx.lineJoin = 'round'; cx.globalAlpha = Math.min(1, (1.4 - f.t) * 3); cx.strokeText(f.s, x, y); cx.fillStyle = f.c; cx.fillText(f.s, x, y); cx.globalAlpha = 1; });
+  if (lob.slots.length > 1) who.forEach((p, i) => { if (!p || p.z > 0) return; const [x, y] = View.project(p.x, 2.08, p.y); cx.font = '700 14px Mali'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const w = cx.measureText(p.nm).width + 14; cx.fillStyle = lob.mode === 1 ? i % 2 ? '#1f66c0' : '#c92f26' : p.me ? '#5b3566' : 'rgb(91 53 102/.62)'; cx.beginPath(); cx.roundRect(x - w / 2, y - 22, w, 21, 7); cx.fill(); cx.fillStyle = '#fff'; cx.fillText(p.nm, x, y - 11); });
+  floats = floats.filter(f => (f.t += dt) < 1.4); floats.forEach(f => { const [x, y] = View.project(f.x, 1.5 + f.t, f.y); cx.font = `600 ${Math.round(u * .62)}px Mali`; cx.textAlign = 'center'; cx.lineWidth = 6; cx.strokeStyle = '#5b3566'; cx.lineJoin = 'round'; cx.globalAlpha = Math.min(1, (1.4 - f.t) * 3); cx.strokeText(f.s, x, y); cx.fillStyle = f.c; cx.fillText(f.s, x, y); cx.globalAlpha = 1; });
 }
-const FXC = { cash: ['#ffd84d', '#ffffff', '#ff7ba5'], done: ['#ffffff', '#ffd84d'], ding: ['#ffffff', '#8fe3ff'], bad: ['#6b5a48', '#8d8468'], splash: ['#8fdcf5', '#ffffff'], water: ['#5fd0f5'], shoo: ['#2f3142', '#454860'] };
+const FXC = { cash: ['#ffd84d', '#ff8fb8', '#8fe0ff'], done: ['#ffffff', '#ffd84d'], ding: ['#ffffff', '#8fe3ff'], bad: ['#6b5a48', '#8d8468'], splash: ['#8fdcf5', '#ffffff'], water: ['#5fd0f5'], shoo: ['#2f3142', '#454860'] };
 function events() {
   for (const e of snap.e) { if (e[0] <= evSeen) continue; evSeen = e[0]; const [, k, x, y, v] = e; Snd.play(k); if (FXC[k] && x) View.burst(x, .9, y, FXC[k], k === 'cash' ? 26 : 9, k === 'cash' ? 4 : 2.4);
-    if (k === 'cash') floats.push({ x, y, t: 0, s: '+฿' + num(v), c: '#ffd84d' }); if (k === 'miss') floats.push({ x, y, t: 0, s: 'ลูกค้าหนี!', c: '#ff8d85' }); if (k === 'crow') toast('นกมาแล้ว วิ่งไปไล่เร็ว'); }
+    if (k === 'cash') floats.push({ x, y, t: 0, s: '+฿' + num(v), c: '#ffd84d' }); if (k === 'miss') floats.push({ x, y, t: 0, s: 'ลูกค้าหนี!', c: '#ff8d85' }); if (k === 'crow') notify('นกมาแล้ว วิ่งไปไล่เร็ว', 'crow', '#ff8fa0'); if (k === 'order') { const o = snap.o.at(-1); if (o) notify('งานใหม่! ' + orderName(o[1]), needIcons(o[1])[0][0], '#8fdcc8'); } if (k === 'qnew') notify('เควสโบนัสมาแล้ว!', null, '#ffd257'); if (k === 'quest') { notify('เควสสำเร็จ! +฿' + num(v), null, '#ffd257'); View.burst(x, 1.2, y, ['#ffd84d', '#ff8fb8', '#8fe0ff', '#ffffff'], 30, 4.5); } }
+}
+
+// ---------- quests ----------
+let guideOn = store.get('guide', 1), adv = [], advAt = 0, notes = [], noteT = 0;
+$('help').onclick = () => { guideOn = guideOn ? 0 : 1; store.set('guide', guideOn); helpBtn(); toast(guideOn ? 'เปิดลูกศรช่วยเหลือแล้ว' : 'ปิดลูกศรช่วยเหลือแล้ว'); }; const helpBtn = () => $('help').setAttribute('aria-pressed', !!guideOn); helpBtn();
+const keyOf = (b, a) => !a || document.body.classList.contains('touch') ? [] : [el('kbd', { textContent: bodies.length > 1 && b.dev ? { g: 'Enter', w: '/' }[a] : { g: 'Space', w: 'E' }[a] })];
+const orderName = n => /^[!tep]/.test(n) ? 'ซ่อมรถ' : n[0] === 'F' ? 'ซักพับ ' + (n.length - 1) + ' ชิ้น' : n[0] === 'Z' ? 'แพ็กส่งรถ' + { 1: 'แดง', 2: 'ฟ้า', 3: 'เขียว' }[n.slice(-1)] : 'ช่อดอกไม้ ' + (n.length - 1) + ' ดอก';
+function notify(txt, ic, k) { if (notes.length < 3) notes.push([txt, ic, k]); }
+function noteTick(dt) { noteT -= dt; if (noteT < .3) $('note').classList.remove('on'); if (noteT <= 0 && notes.length) { const [t, ic, k] = notes.shift(); $('note').replaceChildren(...ic ? [pic(ic)] : [], el('span', { textContent: t })); $('note').style.setProperty('--k', k); $('note').classList.add('on'); noteT = 2; } }
+function quests() {
+  const L = View.L, steps = Guide.STEPS[L.job.id]; adv = [];
+  [0, 1].forEach(n => {
+    const b = bodies[n], box = $('q' + n); if (!b || !guideOn || !snap || snap.x || b.dead > 0) { box.hidden = true; return; }
+    const g = Guide.next(L, snap, b, CK(snap.h[b.slot]), clock, b.slot), r = Guide.route(L, b, g, clock), txt = r.txt || g.txt, f = info(lob.slots[b.slot]) || me, near = g.s >= 0 && !r.txt && Sim.target(L, b)?.n === g.s, o = snap.o.find(o => o[0] === g.o) || snap.o[0];
+    if (!g.drop && (g.act || r.txt || g.ic === 'crow' || g.s >= 0)) { const s = L.st[g.s], top = r.txt ? .7 : g.s < 0 ? .75 : { plot: 1.35, bay: 2.35, table: 1.35, bin: 1.05 }[s.k] || 1.5; adv.push({ x: r.x, y: r.y, h: top, pts: near ? [] : r.pts, color: f.co }); }
+    const k = [txt, g.act, g.step, g.ic, o && o[1], near].join('|'); box.hidden = false; if (box.dataset.k === k) return; const same = box.dataset.t === txt; box.dataset.k = k; box.dataset.t = txt; box.style.setProperty('--k', View.COLORS[f.co]);
+    const bar = el('ol', {}, ...steps.map((s, i) => el('li', { className: i < g.step ? 'ok' : i === g.step ? 'now' : '', title: s })));
+    box.replaceChildren(el('h4', { textContent: (bodies.length > 1 ? f.nm + ': ' : 'เควส: ') + (o ? orderName(o[1]) : 'รอลูกค้า') + ' · ' + steps[Math.min(g.step, steps.length - 1)] }), el('div', { className: 'do' }, ...g.ic ? [pic(g.ic)] : [], el('span', { textContent: txt }), ...keyOf(b, r.txt ? '' : g.act)), bar); if (!same) { box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop'); }
+  });
+  const q = snap?.q, B = $('bonus'); B.hidden = !Array.isArray(q); if (!B.hidden) { const t = (q[0] ? 'โบนัส: ส่งงานก่อนลูกค้ารอเกินครึ่งเวลา' : `โบนัส: ส่งงาน ${num(q[2])}/${num(q[1])} ชิ้นให้ทัน`) + ` +฿${num(q[4])}`; if (B.firstChild?.textContent !== t) B.replaceChildren(el('span', { textContent: t }), el('i')); B.lastChild.style.setProperty('--w', num(q[3]) / (q[0] ? 40 : 50) * 100 + '%'); }
 }
 
 // ---------- frame ----------
@@ -200,7 +220,7 @@ function play(dt) {
   if (now - sent > 33) sent = now;
   const c = Math.ceil(-clock); $('count').textContent = stale > 2.5 ? '' : clock < 0 && c <= 3 ? c : clock < .7 && clock >= 0 ? 'ลุย!' : ''; if (clock < 0 && c < begin.n && c <= 3) { begin.n = c; Snd.play('tick'); } if (before < 0 && clock >= 0) Snd.play('go'); if (stale > 2.5 && stale - dt <= 2.5) toast('กำลังรอหัวหน้าห้อง…');
   const who = lob.slots.map((id, s) => { const b = mine[s] || remote[s], f = id && info(id); return b && f ? { x: b.x, y: b.y, dx: b.dx, dy: b.dy, look: f.lk, color: f.co, nm: f.nm, h: CK(snap?.h[s]), z: mine[s] ? b.dead : b.z, moving: b.mv, working: b.w && !b.mv, me: s === bodies[0]?.slot } : null; });
-  if (snap) { events(); hud(); const h = bodies[0] && clock > 0 ? hint(bodies[0], CK(snap.h[bodies[0].slot])) : clock < 0 && !document.body.classList.contains('touch') ? bodies.length > 1 ? 'ซ้าย: WASD, Space หยิบ, E ทำงาน, Q โยน, Shift พุ่ง   |   ขวา: ลูกศร, Enter, /, จุด, Shift ขวา' : 'WASD เดิน · Space หยิบ/วาง · E ทำงาน · Q โยน · Shift พุ่ง' : ''; if ($('hint').textContent !== h) $('hint').textContent = h; Snd.music(lob.job, snap.l < 25 ? 1.25 : 1); if (snap.x) { if (host && room) { room.set({ st: { ...snap, g: lob.gid } }); lob = { ...lob, ph: 'end' }; syncLobby(); } finish(); } }
+  if (snap) { events(); hud(); noteTick(dt); if ((advAt -= dt) <= 0 && clock > 0) { advAt = .12; quests(); } const h = bodies[0] && clock > 0 ? guideOn ? '' : hint(bodies[0], CK(snap.h[bodies[0].slot])) : clock < 0 && !document.body.classList.contains('touch') ? bodies.length > 1 ? 'ซ้าย: WASD, Space หยิบ, E ทำงาน, Q โยน, Shift พุ่ง   |   ขวา: ลูกศร, Enter, /, จุด, Shift ขวา' : 'WASD เดิน · Space หยิบ/วาง · E ทำงาน · Q โยน · Shift พุ่ง' : ''; if ($('hint').textContent !== h) $('hint').textContent = h; Snd.music(lob.job, snap.l < 25 ? 1.25 : 1); if (snap.x) { if (host && room) { room.set({ st: { ...snap, g: lob.gid } }); lob = { ...lob, ph: 'end' }; syncLobby(); } finish(); } }
   return who;
 }
 const EMPTY = { s: [], f: [], o: [], e: [], h: [], sc: [0, 0], c: 0 };
@@ -225,7 +245,7 @@ function roomTick(dt) {
 }
 function rect() {
   const w = innerWidth, h = innerHeight, port = w <= 820 && h > w;
-  if (screen === 'play' || screen === 'end') return port ? { l: 4, r: 4, t: 150, b: 200 } : document.body.classList.contains('touch') ? { l: 40, r: 196, t: h * .15, b: 10 } : { l: 14, r: 14, t: Math.min(96, h * .17), b: 56 };
+  if (screen === 'play' || screen === 'end') return port ? { l: 4, r: 4, t: 262, b: 200 } : document.body.classList.contains('touch') ? { l: 40, r: 196, t: h * .18, b: guideOn ? 66 : 10 } : { l: 14, r: 14, t: Math.min(104, h * .18), b: guideOn ? 112 : 58 };
   const p = $(screen).offsetWidth; return port ? { l: 6, r: 6, t: 10, b: h * .67 } : { l: Math.min(p, w * .7) + 16, r: 16, t: 24, b: 24 };
 }
 function frame(ms) {
@@ -235,7 +255,7 @@ function frame(ms) {
     if (screen === 'play') { who = play(dt); st = snap || EMPTY; t = clock; if (screen === 'end') st = snap; frame.who = who; }
     else if (screen === 'end') { who = frame.who || []; st = snap || EMPTY; t = clock; }
     else { if (screen === 'menu' && (demo.t += dt) > 9) demo(); who = idle(now); listOpen(); }
-    View.draw(st, who, t, dt, now, rect()); overlay(who, dt);
+    View.draw(st, who, t, dt, now, rect(), screen === 'play' && guideOn ? adv : null); overlay(who, dt);
   } catch (e) { if (!frame.err) { frame.err = 1; console.error(e); } }
 }
 View.init($('gl')); paintMe(); muteIcon(); demo(); requestAnimationFrame(frame);
