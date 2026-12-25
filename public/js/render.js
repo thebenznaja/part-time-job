@@ -113,13 +113,26 @@ const View = (() => {
     if (n === 5) { g.add(cap(.12, -.1), ball(.2, hc, -.2, .32, .26, .65, 1.4, .7), ball(.17, hc, .22, .33, .25, .65, 1.2, .7)); [-1, 1].forEach(d => { [0, 1, 2].forEach(i => g.add(ball(.13 - i * .015, hc, d * (.52 + i * .03), -.12 - i * .17, -.04))); g.add(ball(.07, '#38b0a0', d * .58, -.56, -.04), ball(.09, hc, d * .59, -.66, -.04)); }); g.add(ball(.07, '#ffc21a', -.33, .38, .3), ball(.07, '#ffc21a', -.2, .45, .33)); }
     return g;
   }
-  function worker(look, color) {
+  // --- hats, worn on top of the hair ---
+  function hat(k) {
+    const Y = '#ffc53d', P = '#ff8fb8';
+    if (k === 1) return G(cone(.24, .52, '#7fd0e8', 0, 0, 0), [.08, .22, .34].map((y, i) => { const o = rot(ring(.215 - i * .055, .025, i % 2 ? '#fff4dc' : P, 0, y, 0), Math.PI / 2); return o; }), ball(.08, Y, 0, .54, 0));
+    if (k === 2) return G(ball(.47, Y, 0, -.2, 0, .82, 1.02, 1.05), box(.74, .05, .3, Y, 0, -.1, .4, .025), box(.12, .09, .8, '#ffe08a', 0, .12, 0, .04), box(.2, .14, .04, '#fff4dc', 0, .02, .46, .02));
+    if (k === 3) return G([-1, 1].map(d => [rot(cone(.15, .3, '#4a3b4f', d * .27, -.08, 0), 0, 0, -d * .28), rot(cone(.085, .2, P, d * .275, -.06, .075), 0, 0, -d * .28)]), rope('catband', [[-.47, -.45, 0], [-.36, -.1, 0], [0, .05, 0], [.36, -.1, 0], [.47, -.45, 0]], .035, '#4a3b4f'));
+    if (k === 4) return G(Array.from({ length: 11 }, (_, i) => { const a = i / 11 * 6.283, x = Math.cos(a) * .43, z = Math.sin(a) * .41; return [ball(.105, ['#ff8fb8', '#ffd257', '#fff4dc', '#b58cf0'][i % 4], x, -.08, z), ball(.045, Y, x * 1.2, -.05, z * 1.2), ball(.07, '#6fae63', x * .95, -.16, z * .95)]; }));
+    if (k === 5) return G(cone(.78, .42, '#e2bf7f', 0, -.16, 0), [.62, .4, .2].map((q, i) => rot(ring(q, .014, '#b98a4a', 0, -.15 + (.78 - q) * .54, 0), Math.PI / 2)), ball(.05, '#b98a4a', 0, .27, 0));
+    if (k === 6) return G(ball(.25, '#ffd84d', 0, .08, -.03, .8, 1, 1.15), ball(.17, '#ffd84d', 0, .34, .12), rot(cone(.07, .16, '#ff9a3d', 0, .32, .27), 1.57), ball(.03, DARK, -.075, .39, .26), ball(.03, DARK, .075, .39, .26), ball(.1, '#ffc21a', -.24, .1, -.05, .7, .5, 1.2), ball(.1, '#ffc21a', .24, .1, -.05, .7, .5, 1.2));
+    if (k === 7) return G(ball(.46, '#e8532e', 0, -.2, 0, .78, 1.02, 1.02), ball(.462, '#2f7de0', .02, -.2, 0, .775, .55, 1.03), box(.6, .05, .28, '#ffc53d', 0, -.12, .42, .025), cyl(.02, .02, .2, '#59616b', 0, .14, 0, 8), [0, 1].map(i => rot(box(.3, .03, .09, ['#29a85a', '#ffc53d'][i], 0, .33, 0, .01), 0, i * 1.57, .1)));
+    if (k === 8) return G(rot(ring(.3, .055, '#ffc21a', 0, 0, 0), Math.PI / 2), Array.from({ length: 6 }, (_, i) => { const a = i / 6 * 6.283; return [cone(.085, .26, '#ffc21a', Math.sin(a) * .3, .02, Math.cos(a) * .3), ball(.045, ['#ff5b7f', '#5de3ff'][i % 2], Math.sin(a) * .3, .28, Math.cos(a) * .3)]; }), ball(.06, '#ff5b7f', 0, .03, .35));
+    return new T.Group();
+  }
+  function worker(look, color, wear = 0) {
     const n = look % 6, c = COLORS[color % 6], S = SKIN(LOOKS[n][1]), g = new T.Group(), inn = new T.Group(), body = new T.Group(), hd = new T.Group();
     const foot = () => bake(G(ball(.17, '#fffaf0', 0, 0, .05, .7, .85, 1.25), cyl(.1, .11, .3, '#5d6f8c', 0, .04, 0, 12))), f1 = foot(), f2 = foot(), arm = () => cyl(.09, .1, 1, c, 0, 0, 0, 10), a1 = arm(), a2 = arm(), h1 = ball(.115, S, 0, 0, 0), h2 = ball(.115, S, 0, 0, 0);
-const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, .5), ball(.034, glow('#ffffff'), d * .185 + .03, .1, .445, 1, 1, .5), ball(.018, glow('#ffffff'), d * .185 - .028, .01, .447, 1, 1, .5)]).flat()); hd.position.y = 1.36; hd.scale.setScalar(1.14); hd.position.y = 1.4; hd.add(bake(head(n)), eyes);
+const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, .5), ball(.034, glow('#ffffff'), d * .185 + .03, .1, .445, 1, 1, .5), ball(.018, glow('#ffffff'), d * .185 - .028, .01, .447, 1, 1, .5)]).flat()); hd.position.y = 1.36; hd.scale.setScalar(1.14); hd.position.y = 1.4; hd.add(bake(head(n)), eyes); const top = wear ? bake(hat(wear)) : null; if (top) { top.position.set(0, [.7, .6, .62, .56, .5, .58][n], [.08, -.02, 0, 0, 0, -.02][n]); if (wear === 3 || wear === 4 || wear === 2 || wear === 7) top.position.y -= .06; hd.add(top); }
     const band = n === 3 || n === 1 ? '#fff4dc' : '#f7dca6'; body.add(bake(G(ball(.36, c, 0, .66, 0, 1.05, 1, .85), box(.46, .5, .12, band, 0, .42, .27, .06), heart(1.5, '#ff6f91', 0, .68, .345))), hd, a1, a2, h1, h2);
     inn.add(f1, f2, body); inn.scale.setScalar(.62); g.add(inn); g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
-    g.userData = { inn, f1, f2, body, hd, h1, h2, a1, a2, ph: 0, blink: Math.random() * 4, eyes }; reach(g.userData, -.5, .37, .14, .5, .37, .14); f1.position.set(-.17, .11, 0); f2.position.set(.17, .11, 0); return g;
+    g.userData = { inn, top, f1, f2, body, hd, h1, h2, a1, a2, ph: 0, blink: Math.random() * 4, eyes }; reach(g.userData, -.5, .37, .14, .5, .37, .14); f1.position.set(-.17, .11, 0); f2.position.set(.17, .11, 0); return g;
   }
   // Place both hands and stretch the arms to them.
   const sh = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
@@ -127,14 +140,16 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
 
   // Delivery scooter, facing +z, in the same units as the worker so the rider can sit on it.
   // Wheels spin, the front end steers, and `load` marks where the parcel rides.
-  function moto(c) {
+  const SKINS = [null, ['#33343a', '#d9a52f', '#33343a'], ['#ffb3cb', '#ff7fa6', '#fff4f7'], ['#8fd8c4', '#5fb8a2', '#fff8e6'], ['#fbf6ee', '#3a3436', '#fbf6ee'], ['#2f5fd0', '#ffd22e', '#2f5fd0']];
+  function moto(shirt, skin = 0) {
+    const [c, lid, bx] = SKINS[skin] || [shirt, shirt, '#fff4dc'];
     const dk = '#33363b', st = '#aab2ba', g = new T.Group(), front = new T.Group(), load = new T.Object3D();
     const strut = (r, col, a, b) => { const d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = cyl(r, r, 1, col, ...a, 8); m.scale.set(1, d.length(), 1); m.quaternion.setFromUnitVectors(UP, d.normalize()); return m; };
     const wheel = z => { const w = new T.Group(); w.add(bake(G(rot(ring(.21, .075, dk, 0, 0, 0), 0, Math.PI / 2), [0, 1, 2].map(i => rot(at(box(.05, .36, .05, st, 0, -.18, 0, .02), 0, 0, 0), i * Math.PI / 3)), rot(at(cyl(.07, .07, .16, st, 0, -.08, 0, 10), 0, 0, 0), 0, 0, Math.PI / 2)))); w.position.set(0, .285, z); return w; };
     const w1 = wheel(0), w2 = wheel(-.6);
     front.position.set(0, 0, .62); front.add(w1, bake(G([-.12, .12].map(x => strut(.03, st, [x, .285, 0], [x, .9, -.2])), rot(box(.2, .07, .5, c, 0, .53, .02, .03), .12), box(.34, .28, .2, c, 0, .84, -.14, .08), ball(.105, glow('#fff3b0'), 0, .97, -.02, 1, 1, .5), strut(.028, dk, [-.42, 1.08, -.26], [.42, 1.08, -.26]), [-1, 1].map(d => [strut(.045, dk, [d * .3, 1.08, -.26], [d * .46, 1.08, -.27]), strut(.014, st, [d * .32, 1.1, -.24], [d * .4, 1.32, -.22]), ball(.07, st, d * .42, 1.35, -.22, 1, 1, .45), ball(.04, glow('#ffb35c'), d * .22, .9, -.06)]))));
     g.add(front, w2, bake(G(rot(box(.46, .56, .08, c, 0, .32, .36, .04), -.3), box(.36, .1, .56, dk, 0, .25, .06, .04), box(.34, .34, .62, c, 0, .28, -.34, .12), box(.3, .13, .66, dk, 0, .6, -.22, .06), rot(box(.2, .06, .42, c, 0, .54, -.68, .03), -.12), box(.16, .08, .05, glow('#ff5b4d'), 0, .5, -.87, .02), rot(at(cyl(.055, .07, .5, st, 0, 0, 0, 10), .23, .26, -.4), -1.45), [-1, 1].map(d => box(.18, .04, .12, dk, d * .24, .27, .2, .02)),
-      box(.5, .05, .46, dk, 0, .7, -.7, .02), box(.6, .36, .5, '#fff4dc', 0, .74, -.72, .05), box(.63, .1, .53, c, 0, 1.03, -.72, .03), heart(1.5, '#ff6f91', 0, .92, -.985))));
+      box(.5, .05, .46, dk, 0, .7, -.7, .02), box(.6, .36, .5, bx, 0, .74, -.72, .05), box(.63, .1, .53, lid, 0, 1.03, -.72, .03), skin === 4 ? [[.305, .9, -.62], [.305, .8, -.85], [-.305, .92, -.8], [-.305, .82, -.6]].map((p, i) => ball(.1 - i * .012, '#3a3436', ...p, .8, .12, 1.1)) : null, skin === 5 ? [-1, 1].map(d => [rot(box(.03, .24, .07, lid, d * .305, .82, -.68, .01), .5), rot(box(.03, .24, .07, lid, d * .305, .76, -.78, .01), .5)]) : null, skin === 1 ? box(.48, .05, .04, lid, 0, .8, .23, .01) : null, heart(1.5, '#ff6f91', 0, .92, -.985))));
     load.position.set(0, 1.12, -.72); g.add(load); return { g, front, w1, w2, load };
   }
   const helmet = c => { const h = mesh(geo('helm', () => press(new T.SphereGeometry(.57, 24, 12, 0, 6.2832, 0, 1.7), .008)), c, 0, .06, -.05); return bake(G(h, at(rot(mesh(geo('band', () => new T.TorusGeometry(.565, .045, 6, 28, 2.5)), '#fff4dc', 0, 0, 0), 0, Math.PI / 2, .3), 0, .06, -.05), rot(box(.6, .05, .2, c, 0, .3, .5, .025), .12))); };
@@ -175,6 +190,8 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
     if ('ikuB'.includes(c[0])) return badge(c);
     if (c[0] === 'V') return vehicle(+c.slice(2), c[1] === '-' ? null : PAINT[c[1]]);
     if (c.slice(0, 3) === 'car' && c.length === 4) return vehicle(0, ['#6f94b8', '#d9a05a'][+c[3]]);
+    if (c.slice(0, 3) === 'hat') return +c[3] ? hat(+c[3]) : ball(.3, '#e9dff0', 0, .3, 0, .06);
+    if (c.slice(0, 4) === 'ride') { const m = moto(COLORS[+c[5] || 0], +c[4]).g; m.rotation.y = 1.9; return G(m); }
     if (c.slice(0, 5) === 'arrow') { const q = glow(COLORS[+c[5]]); const shape = (k, d) => { const h = new T.Shape(); [[0, 0], [.42, .4], [.19, .4], [.19, .82], [-.19, .82], [-.19, .4], [-.42, .4]].forEach((a, n) => h[n ? 'lineTo' : 'moveTo'](a[0], a[1])); h.closePath(); return new T.ExtrudeGeometry(h, { depth: d, bevelThickness: .05, bevelSize: k, bevelSegments: 3, steps: 1 }); };
       return G(rot(G(mesh(geo('ar1', () => shape(.05, .14)), q), mesh(geo('ar2', () => shape(.12, .04)), glow('#ffffff'), 0, 0, -.06), face(0, .46, .2, .75)), -.5)); }
     if (c.slice(0, 4) === 'step') { const q = glow(COLORS[+c[4]]); return G(rot(box(.1, .05, .3, q, -.085, 0, 0, .02), 0, .75), rot(box(.1, .05, .3, q, .085, 0, 0, .02), 0, -.75)); }
@@ -422,9 +439,9 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
   const lp = new T.Vector3(), hv = new T.Vector3(), mi = new T.Matrix4();
   function saddle(e, u, ride, p, dr, dt, now) {
     const inn = u.inn;
-    if (!ride) { if (e.on) { e.on = 0; e.moto.g.visible = e.helm.visible = false; e.legs.forEach(l => l.visible = false); inn.rotation.set(0, 0, 0); inn.position.y = 0; u.body.position.set(0, 0, 0); u.hd.rotation.y = 0; u.f1.rotation.set(0, 0, 0); u.f2.rotation.set(0, 0, 0); e.r0 = 1; } e.px = p.x; e.py = p.y; return; }
-    if (!e.moto) { const c = COLORS[p.color % 6]; e.moto = moto(c); e.helm = helmet(c); e.legs = [0, 1].map(() => cyl(.105, .115, 1, '#5d6f8c', 0, 0, 0, 10)); inn.add(e.moto.g, ...e.legs); u.hd.add(e.helm); e.g.traverse(o => { if (o.isMesh) { o.castShadow = true; } }); }
-    if (!e.on) { e.on = 1; e.hop = 1; e.v = 0; e.lean = e.pitch = e.steer = 0; e.stop = 1; e.moto.g.visible = e.helm.visible = true; e.legs.forEach(l => l.visible = true); }
+    if (!ride) { if (e.on) { e.on = 0; e.moto.g.visible = e.helm.visible = false; if (u.top) u.top.visible = true; e.legs.forEach(l => l.visible = false); inn.rotation.set(0, 0, 0); inn.position.y = 0; u.body.position.set(0, 0, 0); u.hd.rotation.y = 0; u.f1.rotation.set(0, 0, 0); u.f2.rotation.set(0, 0, 0); e.r0 = 1; } e.px = p.x; e.py = p.y; return; }
+    if (!e.moto) { const c = COLORS[p.color % 6]; e.moto = moto(c, p.ride || 0); e.helm = helmet(c); e.legs = [0, 1].map(() => cyl(.105, .115, 1, '#5d6f8c', 0, 0, 0, 10)); inn.add(e.moto.g, ...e.legs); u.hd.add(e.helm); e.g.traverse(o => { if (o.isMesh) { o.castShadow = true; } }); }
+    if (!e.on) { e.on = 1; e.hop = 1; e.v = 0; e.lean = e.pitch = e.steer = 0; e.stop = 1; e.moto.g.visible = e.helm.visible = true; if (u.top) u.top.visible = false; e.legs.forEach(l => l.visible = true); }
     const D = Math.max(dt, .001), ds = Math.min(.5, Math.hypot(p.x - (e.px ?? p.x), p.y - (e.py ?? p.y))), k = q => 1 - Math.exp(-q * dt); e.px = p.x; e.py = p.y;
     const v0 = e.v; e.v += (Math.min(9, ds / D) - e.v) * k(12); const acc = (e.v - v0) / D, yaw = dr / D, go = Math.min(1, e.v / 5);
     e.lean += (Math.max(-.5, Math.min(.5, -yaw * .075 * (.35 + go))) - e.lean) * k(9); e.steer += (Math.max(-.55, Math.min(.55, yaw * .11)) - e.steer) * k(12); e.pitch += (Math.max(-.2, Math.min(.16, -acc * .008)) - e.pitch) * k(9); e.stop += ((e.v < .5 ? 1 : 0) - e.stop) * k(10); e.hop = Math.max(0, e.hop - dt * 3.6);
@@ -461,8 +478,8 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
     for (let i = who.length; i < people.length; i++) if (people[i]) { scene.remove(people[i].g); people[i] = null; }
     who.forEach((p, i) => {
       if (!p) { if (people[i]) { scene.remove(people[i].g); people[i] = null; } return; }
-      const key = p.look + '/' + p.color; let e = people[i];
-      if (!e || e.key !== key) { if (e) scene.remove(e.g); e = people[i] = { key, g: worker(p.look, p.color), r: 0, r0: 1 }; scene.add(e.g); }
+      const key = [p.look, p.color, p.hat || 0, p.ride || 0].join('/'); let e = people[i];
+      if (!e || e.key !== key) { if (e) scene.remove(e.g); e = people[i] = { key, g: worker(p.look, p.color, p.hat || 0), r: 0, r0: 1 }; scene.add(e.g); }
       const g = e.g, u = g.userData, tr = Math.atan2(p.dx, p.dy); let d = tr - e.r; d = Math.atan2(Math.sin(d), Math.cos(d));
       const base0 = Sim.height(L, p.x, p.y), ride = Sim.riding(L, p), dr = d * Math.min(1, dt * (ride ? 9 : 16)); e.r += dr; g.position.set(p.x, base0, p.y); g.rotation.set(0, e.r, 0); g.scale.setScalar(1.52); g.visible = true;
       if (p.z > 0) { const k = 1.5 - p.z; g.position.y = L.src.cars ? base0 + Math.sin(k * 6.3) * 1.6 : -k * 5; g.rotation.z = k * 4; g.visible = k < .5; }
@@ -511,7 +528,7 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
   function icon(code, look) {
     const k = code + '|' + (look ?? ''); if (icons[k]) return icons[k];
     if (!ir) { ir = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); ir.setSize(144, 144); is = new T.Scene(); is.add(new T.HemisphereLight('#ffffff', '#f0c4d4', 2)); const d = new T.DirectionalLight('#fff0d8', 1.7); d.position.set(-2, 4, 3); is.add(d); ic = new T.PerspectiveCamera(24, 1, .1, 20); }
-    const o = code === 'who' ? worker(look >> 3, look & 7) : prop(code); if (code !== 'who') o.rotation.y = -.45; else o.rotation.y = -.25; is.add(o);
+    const o = code === 'who' ? worker(look >> 3 & 7, look & 7, look >> 6) : prop(code); if (code !== 'who') o.rotation.y = -.45; else o.rotation.y = -.25; is.add(o);
     const b = new T.Box3().setFromObject(o), s = b.getBoundingSphere(new T.Sphere()), d = s.radius / Math.sin(.21) * .92; ic.position.set(s.center.x, s.center.y + d * (code === 'who' ? .2 : .55), s.center.z + d * .85); ic.lookAt(s.center); ir.render(is, ic); is.remove(o);
     return icons[k] = ir.domElement.toDataURL();
   }

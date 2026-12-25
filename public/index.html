@@ -28,6 +28,8 @@
     <p id="netmsg" class="small">กำลังเชื่อมต่อระบบออนไลน์…</p>
     <div id="open"></div>
   </div>
+  <h3>งานพิเศษวันนี้</h3><ul id="daily" class="daily"></ul>
+  <h3>ตารางอันดับ</h3><ol id="board" class="board"></ol><p id="boardm" class="small">กำลังโหลดอันดับ…</p>
 </main>
 
 <main id="lobby" class="side wide">
@@ -42,6 +44,8 @@
   <h3>รูปแบบ</h3><div id="modes" class="maps"></div>
   </div>
   <h3 class="row">ร้านอุปกรณ์ <span id="bank"></span></h3><div id="shop" class="shop"></div>
+  <h3>ตู้เสื้อผ้า</h3><div id="hats" class="wear"></div>
+  <h3>โรงรถ</h3><div id="rides" class="wear"></div>
   <h3>ของในกล่องของขวัญ</h3><ul id="goods" class="goods"></ul>
   <h3>ใบสอนงาน</h3><ol id="how"></ol>
   <div class="go"><button id="two" class="alt"></button><button id="start" class="big">เริ่มกะ</button><p id="waitm" class="small">รอหัวหน้าห้องเริ่มกะ</p></div>
@@ -61,7 +65,7 @@
 </div>
 
 <div id="count" aria-live="assertive"></div>
-<section id="end"><div class="slip"><h2 id="endt"></h2><div id="ends"></div><div id="endv"></div><dl id="endd"></dl><div id="endx" class="rank"></div><button id="next" class="big"></button><button id="again" class="big">กลับไปเลือกกะ</button><p id="endw" class="small">รอหัวหน้าห้อง</p></div></section>
+<section id="end"><div class="slip"><h2 id="endt"></h2><div id="ends"></div><div id="endv"></div><dl id="endd"></dl><div id="endx" class="rank"></div><p id="endq" class="small"></p><button id="next" class="big"></button><button id="again" class="big">กลับไปเลือกกะ</button><p id="endw" class="small">รอหัวหน้าห้อง</p></div></section>
 <div id="toast" role="status"></div>
 
 <script src="vendor/three.min.js"></script>
@@ -70,6 +74,7 @@
 <script src="js/bot.js"></script>
 <script src="js/render.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/keep.js"></script>
 <script src="js/net.js"></script>
 <script src="js/main.js"></script>
 </body>

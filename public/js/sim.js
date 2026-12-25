@@ -86,6 +86,12 @@ const Sim = (() => {
       const job = i % 4, map = c === 6 ? [2, 3, 3, 2, 1, 2, 2, 3][i] : (c % 2) * 2 + (i >> 2), rules = []; for (let k = c * 2 + i; rules.length < [0, 0, 1, 1, 2, 2, 3][c]; k++) { const a = R[k % 6]; if (!rules.includes(a) && !(a === 'rush' && job === 3) && !(a === 'wax' && job === 3 && map === 1)) rules.push(a); }
       STAGES.push({ n: STAGES.length, c, d: [0, .3, 1, 1.5, 2.4, 3, 4][c], job, map, rules });
     } }
+  // Things to wear and ride. Looks only.
+  const HATS = [['ไม่ใส่', 0], ['กรวยปาร์ตี้', 90], ['หมวกช่าง', 120], ['หูแมว', 160], ['มงกุฎดอกไม้', 200], ['งอบชาวนา', 240], ['เป็ดน้อย', 320], ['หมวกใบพัด', 400], ['มงกุฎทอง', 900]];
+  const RIDES = [['สีเดียวกับเสื้อ', 0], ['ดำทอง', 150], ['นมชมพู', 150], ['มิ้นต์ครีม', 150], ['ลายวัว', 300], ['สายฟ้า', 450]];
+  // Three daily jobs, the same for everyone on that date. k: what is counted.
+  const DAILY = [{ k: 'jobs', n: 12, t: 'ส่งงานเอง 12 ชิ้น' }, { k: 'cash', n: 400, t: 'ทำเงินรวม ฿400' }, { k: 'skill', n: 6, t: 'ใช้สกิล 6 ครั้ง' }, { k: 'gift', n: 4, t: 'เก็บกล่องของขวัญ 4 กล่อง' }, { k: 'star3', n: 1, t: 'ได้ 3 ดาว 1 กะ' }, { k: 'team', n: 2, t: 'จบ 2 กะกับเพื่อนหรือบอต' }, { k: 'pass', n: 3, t: 'ผ่าน 3 กะ' }, { k: 'mix', n: 2, t: 'ทำงานให้ครบ 2 อาชีพ' }];
+  function daily(date) { let s = 7; for (const c of date) s = (s * 31 + c.charCodeAt(0)) >>> 0; const a = DAILY.map((_, i) => i), out = []; for (let i = 0; i < 3; i++) { s = (s * 1664525 + 1013904223) >>> 0; out.push(a.splice(Math.floor(s / 4294967296 * a.length), 1)[0]); } return out.map(i => DAILY[i]); }
   // Player level from total XP.
   const RANKS = [[1, 'มือใหม่'], [3, 'พนักงานพาร์ตไทม์'], [6, 'พนักงานประจำ'], [10, 'หัวหน้ากะ'], [15, 'ผู้จัดการร้าน'], [20, 'เจ้าของกิจการ']];
   function levelOf(xp) { let lv = 1, need = 200, left = Math.max(0, xp || 0); while (left >= need && lv < 99) { left -= need; lv++; need = 140 + 60 * lv; } return { lv, at: Math.floor(left), need, rank: rankOf(lv) }; }
@@ -471,6 +477,6 @@ const Sim = (() => {
       c: G.cr ? [G.cr.n, r2(G.cr.t)] : 0
     };
   }
-  return { JOBS, MODES, STAGES, RULES, CHAPTERS, levelOf, rankOf, SKILLS, ITEMS, GEAR, gearOf, level, move, newBody, target, floorNear, create, step, snapshot, targets, mover, height, conn, car, riding: onBike, dockOpen, process, combine, worth, HOLD };
+  return { HATS, RIDES, daily, JOBS, MODES, STAGES, RULES, CHAPTERS, levelOf, rankOf, SKILLS, ITEMS, GEAR, gearOf, level, move, newBody, target, floorNear, create, step, snapshot, targets, mover, height, conn, car, riding: onBike, dockOpen, process, combine, worth, HOLD };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;
