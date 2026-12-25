@@ -3,8 +3,9 @@
 const Guide = (() => {
   const S0 = typeof Sim !== 'undefined' ? Sim : require('./sim.js');
   const CL = { a: 'เสื้อขาว', b: 'ถุงเท้าชมพู', c: 'ผ้าขนหนูฟ้า' }, FL = { a: 'ทิวลิปแดง', b: 'ทานตะวัน', c: 'ลาเวนเดอร์' }, GD = { a: 'โคมไฟ', b: 'หุ่นยนต์', c: 'หนังสือ', d: 'แก้ว' }, PT = { r: 'สีแดง', y: 'สีเหลือง', b: 'สีน้ำเงิน', o: 'สีส้ม', v: 'สีม่วง', g: 'สีเขียว' }, TR = { 1: 'แดง', 2: 'ฟ้า', 3: 'เขียว' };
+  const PN = { a: 'น้องหมา', b: 'น้องแมว', c: 'น้องต่าย' };
   const MIX = { o: 'ry', v: 'rb', g: 'yb' };
-  const STEPS = { wash: ['หยิบผ้า', 'ซัก', 'อบ', 'พับ', 'ส่ง'], ware: ['ใส่กล่อง', 'ปิดเทป', 'ตีตรา', 'ขึ้นรถ'], bloom: ['ปลูก', 'รดน้ำ', 'เก็บ', 'ห่อ', 'ส่ง'], fix: ['หาของ', 'แปรรูป', 'ใส่รถ', 'ขันน็อต'] };
+  const STEPS = { wash: ['หยิบผ้า', 'ซัก', 'อบ', 'พับ', 'ส่ง'], ware: ['ใส่กล่อง', 'ปิดเทป', 'ตีตรา', 'ขึ้นรถ'], bloom: ['ปลูก', 'รดน้ำ', 'เก็บ', 'ห่อ', 'ส่ง'], pet: ['รับน้อง', 'อาบ', 'เป่า', 'ตัดขน', 'ผูกโบว์', 'ส่ง'], fix: ['หาของ', 'แปรรูป', 'ใส่รถ', 'ขันน็อต'] };
   const without = (a, b) => { a = [...a]; for (const c of b) { const i = a.indexOf(c); if (i < 0) return null; a.splice(i, 1); } return a.join(''); };   // a minus b, or null if b is not inside a
 
   function field(L, x, y) {
@@ -21,7 +22,7 @@ const Guide = (() => {
     const job = L.job.id, F = field(L, p.x, p.y), Q = L.st.map(s => ({ s, ph: 0, p: 0, i: [] })); st.s.forEach(q => { Q[q[0]] = { s: L.st[q[0]], ph: q[1], p: q[2], i: q[3] ? q[3].split(',') : [] }; });
     const far = q => { const d = spot(L, F, q.s)[1]; return d === Infinity ? 60 + Math.hypot(q.s.x - p.x, q.s.y - p.y) : d; };
     const near = f => Q.filter(f).map(q => [far(q), q]).sort((a, b) => a[0] - b[0])[0]?.[1], src = c => near(q => q.s.k === 'src' && q.s.a === c), kind = (k, f) => near(q => q.s.k === k && (!f || f(q)));
-    const surf = q => S0.HOLD[q.s.k], orders = [...st.o].sort((a, b) => a[2] - b[2]); if (orders.length > 1 && slot) orders.push(...orders.splice(0, slot % orders.length));
+    const surf = q => S0.HOLD[q.s.k], hurry = o => o[2] - (o[5] ? 40 : 0), orders = [...st.o].sort((a, b) => hurry(a) - hurry(b)); if (orders.length > 1 && slot) orders.push(...orders.splice(0, slot % orders.length));
     const go = (q, txt, step, ic, act = 'g', o) => q && { s: q.s.n, x: q.s.x + q.s.w / 2, y: q.s.y + q.s.h / 2, txt, step, ic, act, o: o ? o[0] : 0 };
     const pick = (f, txt, step, o) => {                          // something lying on a table or the floor
       const q = near(q => q.s.k === 'table' && q.i[0] && f(q.i[0])), fl = st.f.filter(a => a[4] < 0 && f(a[3])).map(a => { const i = Math.floor(a[2]) * L.W + Math.floor(a[1]); return [F.D[i] === Infinity ? 60 : F.D[i], a]; }).sort((a, b) => a[0] - b[0])[0];
@@ -102,6 +103,28 @@ const Guide = (() => {
       if (miss) { q = plot(q => q.ph === 4); if (q && !free) return go(q, 'ถอนต้นที่เหี่ยวออก', 0, 'xx'); if (free) return go(src('s' + miss[1]), 'หยิบเมล็ด' + FL[miss[1]], 0, 's' + miss[1], 'g', miss[0]); }
       return wait(orders.length ? 'รอดอกไม้บาน' : 'รอลูกค้าคนต่อไป', 2, plot(q => q.ph === 2));
     }
+    if (job === 'pet') {
+      const want = c => orders.find(o => o[1][1] === c[1]), bow = c => orders.find(o => o[1][1] === c[1] && o[1][2] !== '0'), name = c => PN[c[1]], tub = kind('tub', q => !q.i.length), air = kind('blow', q => !q.ph && !q.i.length), cut = kind('work', q => !q.i.length);
+      if (h) {
+        if (h[0] === 'n') { const o = orders.find(o => o[1] === h); if (o) return go(kind('out'), 'ส่ง' + name(h) + 'คืนเจ้าของ', 5, h, 'g', o); return want(h) ? go(kind('bin'), 'โบว์ไม่ตรงใบสั่ง ถอดออกที่ถัง', 4, h) : park('วางน้องพักบนโต๊ะ', 5); }
+        if (h[0] === 'r') { const o = orders.find(o => o[1][2] === h[1] && kind('table', q => q.i[0] === 'm' + o[1][1] + '3')); return o ? go(kind('table', q => q.i[0] === 'm' + o[1][1] + '3'), 'ผูกโบว์ให้' + PN[o[1][1]], 4, h, 'g', o) : go(src(h), 'เก็บโบว์คืนที่เดิม', 4, h); }
+        const o = want(h); if (!o) return h[2] === '0' ? go(src(h), 'ส่ง' + name(h) + 'กลับตะกร้า', 0, h) : park('วางน้องพักบนโต๊ะ', +h[2]);
+        if (h[2] === '0') return go(tub, 'วาง' + name(h) + 'ในอ่างอาบน้ำ', 1, h, 'g', o) || park('อ่างเต็ม วางบนโต๊ะก่อน', 1);
+        if (h[2] === '1') return go(air, 'พา' + name(h) + 'เข้าตู้เป่าขน', 2, h, 'g', o) || park('ตู้เป่าเต็ม วางบนโต๊ะก่อน', 2);
+        if (h[2] === '2') return go(cut, 'วาง' + name(h) + 'บนโต๊ะตัดขน', 3, h, 'g', o) || park('โต๊ะตัดขนเต็ม วางพักก่อน', 3);
+        return o[1][2] === '0' ? go(kind('out'), 'ส่ง' + name(h) + 'คืนเจ้าของ', 5, h, 'g', o) : go(src('r' + o[1][2]), 'ผูกโบว์สี' + TR[o[1][2]] + 'ให้' + name(h), 4, 'r' + o[1][2], 'g', o);
+      }
+      const rub = near(q => (q.s.k === 'tub' || q.s.k === 'work') && S0.process(L.job, q.s, q.i[0])); if (rub) return go(rub, rub.s.k === 'tub' ? 'กดทำงานค้างไว้เพื่อฟอกตัว' : 'กดทำงานค้างไว้เพื่อตัดขน', rub.s.k === 'tub' ? 1 : 3, rub.i[0], 'w', want(rub.i[0]));
+      let q = kind('blow', q => q.ph === 2 && (cut || q.p > .4)); if (q) return go(q, 'อุ้ม' + name(q.i[0]) + 'ออกก่อนกระโดดหนี', 2, q.i[0], 'g', want(q.i[0]));
+      q = pick(c => c[0] === 'n' && orders.some(o => o[1] === c), 'อุ้มน้องที่แต่งตัวเสร็จแล้ว', 5); if (q) return q;
+      q = kind('work', q => q.i[0]?.[2] === '3'); if (q && (want(q.i[0]) || kind('table', q => !q.i.length))) return go(q, 'อุ้ม' + name(q.i[0]) + 'ไปผูกโบว์', 4, q.i[0], 'g', want(q.i[0]));
+      q = kind('tub', q => q.i[0]?.[2] === '1'); if (q && air) return go(q, 'อุ้ม' + name(q.i[0]) + 'ไปเป่าขน', 2, q.i[0], 'g', want(q.i[0]));
+      q = pick(c => c[0] === 'm' && want(c) && [tub, air, cut, 1][+c[2]], 'ตามไปอุ้มน้องที่รออยู่', 0); if (q) return q;
+      q = pick(c => c[0] === 'n' && bow(c) && !orders.some(o => o[1] === c), 'น้องได้โบว์ผิดสี ไปแก้โบว์', 4); if (q) return q;
+      const pets = all.filter(c => c[0] === 'm' || c[0] === 'n').map(c => c[1]);
+      for (const o of orders) { const i = pets.indexOf(o[1][1]); if (i >= 0) { pets.splice(i, 1); continue; } if (tub) return go(src('m' + o[1][1] + '0'), 'อุ้ม' + PN[o[1][1]] + 'จากตะกร้า', 0, 'm' + o[1][1] + '0', 'g', o); }
+      return wait(orders.length ? 'รอน้องอาบน้ำเป่าขน' : 'รอเจ้าของพาน้องมา', 2, near(q => q.ph === 1));
+    }
     const left = orders.map(o => [o, o[1].split(',').filter(c => c[0] !== '!')]), bay = o => kind('bay', q => q.s.a === String(o[4])), wants = c => left.find(n => n[1].includes(c));
     const part = c => c === 't1' ? 'ยางที่เติมลมแล้ว' : c === 'e1' ? 'เครื่องที่เชื่อมแล้ว' : c[0] === 'p' ? 'ถัง' + PT[c[1]] : '';
     if (h) {
@@ -133,6 +156,6 @@ const Guide = (() => {
     if (L.src.doors) for (let i = 1; i < pts.length; i++) if (Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) > 1.6) return { txt: '', via: 'เดินผ่านประตู', x: pts[i - 1][0], y: pts[i - 1][1], pts, show: pts.slice(0, i), d };
     return { txt: '', x: g.x, y: g.y, pts, d };
   }
-  return { next, route, STEPS, field, spot };
+  return { PN, next, route, STEPS, field, spot };
 })();
 if (typeof module !== 'undefined') module.exports = Guide;

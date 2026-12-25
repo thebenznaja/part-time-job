@@ -23,7 +23,11 @@ S.JOBS.forEach((job, j) => job.maps.forEach((map, m) => {
   const r = rig(j, m), { G, k, tap, hold, run, held } = r;
   assert(G.L.spawns.length === 4, 'spawns ' + map.name);
   G.S.forEach(q => { try { r.face(q); } catch (e) { console.log(map.name, e.message); } });                                 // everything reachable
-  if (job.id === 'wash') {
+  if (job.id === 'pet') {
+    want(G, 'na1'); tap(k('src', 'ma0')); tap(k('tub')); hold(k('tub'), 1.9); tap(k('tub')); assert.equal(held(), 'ma1'); tap(k('blow')); run(5.1); tap(k('blow')); assert.equal(held(), 'ma2');
+    tap(k('work')); hold(k('work'), 1.8); tap(k('work')); assert.equal(held(), 'ma3'); tap(k('src', 'r1')); assert.equal(held(), 'na1'); tap(k('bin')); assert.equal(held(), 'ma3'); tap(k('bin')); assert.equal(held(), 'ma3'); tap(k('src', 'r1')); tap(k('out')); assert(!held());
+    G.ord = []; tap(k('src', 'mb0')); tap(k('tub')); hold(k('tub'), 1.9); tap(k('tub')); tap(k('blow')); run(19); assert(G.fl.some(f => f.c[1] === 'b'), 'pet hops out'); G.fl = [];
+  } else if (job.id === 'wash') {
     want(G, 'Fab'); const made = [];
     for (const c of 'ab') { tap(k('src', `l${c}0`)); tap(k('washer')); hold(k('washer'), .1); run(7.1); tap(k('washer')); assert.equal(held(), `l${c}1`);
       tap(k('dryer')); hold(k('dryer'), .1); run(6.1); tap(k('dryer')); tap(k('work')); hold(k('work'), 1.6); tap(k('work')); assert.equal(held(), 'F' + c); tap(k('table')); }

@@ -20,7 +20,7 @@ const Bot = (() => {
       if (g.s < 0) { const i = m.f.findIndex(f => Math.hypot(f[1] - g.x, f[2] - g.y) < .4); if (i >= 0) m.h.push(m.f.splice(i, 1)[0][3]); continue; }
       const s = L.st[g.s], q = m.s.find(q => q[0] === g.s);
       if (s.k === 'src') m.h.push(s.a); else if (s.k === 'bay') m.o = m.o.filter(o => o[0] !== g.o);
-      else if (q && (s.k === 'washer' || s.k === 'dryer')) { if (g.act === 'g' && q[3]) { m.h.push(...q[3].split(',')); q[3] = ''; } q[1] = 1; }
+      else if (q && (s.k === 'washer' || s.k === 'dryer' || s.k === 'blow')) { if (g.act === 'g' && q[3]) { m.h.push(...q[3].split(',')); q[3] = ''; } q[1] = 1; }
       else if (q && q[3]) { m.h.push(...q[3].split(',')); q[3] = ''; q[1] = 0; }
     }
     return m;
@@ -40,8 +40,8 @@ const Bot = (() => {
   // One skill or item press when it would really help.
   function powers(L, st, slot, h, lk, far) {
     const p = st.p[slot], o = st.o, late = o.some(a => a[2] < a[3] * .4), team = st.b; let k = 0, u = 0; if (!p || !o.length) return [0, 0];
-    const last = h && (h[0] === 'Z' || h[0] === 'w' || h[0] === 'F' && o.some(a => a[1] === h) || L.job.id === 'fix' && /^(t1|e1|p)/.test(h));
-    if (p[0] <= 0) k = [st.s.some(q => { const s = L.st[q[0]].k; return (s === 'washer' || s === 'dryer') && q[1] === 1 && q[2] < .5 || s === 'plot' && q[1] === 2 && q[2] < .5; }), far > 5, late, st.s.some(q => q[3] && S0.process(L.job, L.st[q[0]], q[3].split(',')[0])), h && (/^l[abc][012]$/.test(h) || h[0] === 's' || h === 't0' || h === 'e0' || L.job.id === 'ware' && h[0] === 'J' && o.some(a => a[1].slice(1, -1) === h.slice(1))), last && !p[4]][lk] ? 1 : 0;
+    const last = h && (h[0] === 'Z' || h[0] === 'n' || h[0] === 'w' || h[0] === 'F' && o.some(a => a[1] === h) || L.job.id === 'fix' && /^(t1|e1|p)/.test(h));
+    if (p[0] <= 0) k = [st.s.some(q => { const s = L.st[q[0]].k; return (s === 'washer' || s === 'dryer' || s === 'blow') && q[1] === 1 && q[2] < .5 || s === 'plot' && q[1] === 2 && q[2] < .5; }), far > 5, late, st.s.some(q => q[3] && S0.process(L.job, L.st[q[0]], q[3].split(',')[0])), h && (/^l[abc][012]$/.test(h) || h[0] === 's' || h[0] === 'm' && h[2] < '3' || h === 't0' || h === 'e0' || L.job.id === 'ware' && h[0] === 'J' && o.some(a => a[1].slice(1, -1) === h.slice(1))), last && !p[4]][lk] ? 1 : 0;
     if (p[2] >= 0) u = [true, far > 4, late, last, late][p[2]] ? 1 : 0; return [k, u];
   }
 
@@ -74,7 +74,7 @@ const Bot = (() => {
     }
     // look both ways before crossing
     for (const c of L.src.cars || []) { const side = Math.sign(tx - b.x), gap = (c.x - b.x) * side; if (gap > .7 && gap < 1.75) for (let q = 0; q < 1; q += .1) if (Math.abs(S0.car(c, t + q)[1] - b.y) < 1.7) { tx = b.x; ty = b.y; break; } }
-    const lead = L.src.glide || L.tiles[on]?.k === 'slip' ? .28 : L.tiles[on]?.k === 'road' ? .13 : .06, dx = tx - b.x, dy = ty - b.y; let x = dx - b.vx * lead, y = dy - b.vy * lead; const d = Math.hypot(x, y);
+    const lead = L.src.glide || L.tiles[on]?.k === 'slip' ? .28 : b.wet ? .22 : L.tiles[on]?.k === 'road' ? .13 : .06, dx = tx - b.x, dy = ty - b.y; let x = dx - b.vx * lead, y = dy - b.vy * lead; const d = Math.hypot(x, y);
     if (d > .06 && (tx !== b.x || ty !== b.y)) {
       const v = Math.min(sp, sp === SPEED ? Math.max(.25, d * 2.4) : sp); out.x = x / d * v; out.y = y / d * v;
       // blocked by somebody: step aside for a moment

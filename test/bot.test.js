@@ -5,15 +5,15 @@ function shift(j, m, n, seed, mode = 0, log, lv = 1, sg = 0) {
   const G = S.create(j, m, mode, n, seed, sg), L = G.L, dt = 1 / 60, B = L.spawns.slice(0, n).map((s, i) => Object.assign(S.newBody(...s), { slot: i, g: 0, t: 0, w: 0, k: 0, u: 0, lk: (i + seed) % 6, m: Bot.make() })); let falls = 0, no = 0, seen = 0, st;
   while (!G.over && G.t < 400) {
     st = S.snapshot(G); st.e.forEach(e => { if (e[0] > seen) { seen = e[0]; if (e[1] === 'no') no++; } });
-    B.forEach(b => {
-      const i = Bot.step(b.m, L, st, b, b.slot, b.lk, G.t, dt, B.filter(o => o !== b).map(o => Bot.claim(o.m, st, o.slot)), lv), was = b.dead; b.tele = 0;
+    const chief = S.isBoss(sg) ? [S.boss(L, G.t)] : []; B.forEach(b => {
+      b.wet = st.v && st.v[0] === 1; const i = Bot.step(b.m, L, st, b, b.slot, b.lk, G.t, dt, B.filter(o => o !== b).map(o => Bot.claim(o.m, st, o.slot)), lv), was = b.dead; b.tele = 0;
       const boost = (st.p[b.slot]?.[3] > 0 ? 1.6 : 1) * (st.b[mode === 1 ? b.slot % 2 : 0][1] > 0 ? 1.3 : 1);
-      if (G.t >= 0) S.move(L, b, i, dt, G.t, B.filter(o => o !== b && !o.dead), boost); if (b.dead > was) falls++; b.w = i.w; b.g += i.g; b.k += i.k; b.u += i.u;
+      if (G.t >= 0) S.move(L, b, i, dt, G.t, [...B.filter(o => o !== b && !o.dead), ...chief], boost); if (b.dead > was) falls++; b.w = i.w; b.g += i.g; b.k += i.k; b.u += i.u;
       if (log && b.slot === 0 && b.m.g?.txt !== b.last) { b.last = b.m.g?.txt; console.log(G.t.toFixed(1), b.last || 'idle', b.x.toFixed(1), b.y.toFixed(1), st.h[0]); }
     });
     S.step(G, dt, B.map(b => ({ x: b.x, y: b.y, dx: b.dx, dy: b.dy, w: b.w, g: b.g, t: 0, z: b.dead > 0, k: b.k, u: b.u, lk: b.lk })));
   }
-  return { sc: G.sc[0] + G.sc[1], d: G.done, miss: G.miss, falls, no };
+  return { sc: G.sc[0] + G.sc[1], d: G.done, miss: G.miss, falls, no, z: G.z };
 }
 if (process.env.LOG) { console.log(shift(+only, +process.env.LOG[0], +process.env.LOG[1] || 1, 77, 0, 1)); process.exit(); }
 module.exports = { shift, S };

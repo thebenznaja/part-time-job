@@ -77,7 +77,26 @@ const View = (() => {
     if (c === 'c') for (let i = 0; i < 5; i++) g.add(ball(.075 - i * .011, p, (i % 2 - .5) * .03, .27 + i * .07, 0));
     g.scale.setScalar(s); return g;
   }
+  const ribbon = c => G([-1, 1].map(d => [rot(cone(.135, .27, c, d * .27, .14, 0), 0, 0, d * 1.5), rot(box(.08, .18, .03, c, d * .07, -.04, 0, .01), 0, 0, d * .35)]), ball(.07, new T.Color(c).multiplyScalar(.8).getStyle(), 0, .14, .02));
+  // Pets: a corgi, a tabby and a lop rabbit. q: 0 muddy, 1 soapy, 2 fluffy, 3 trimmed. bow: colour or null.
+  function pet(k, q, bow) {
+    const [f, l] = { a: ['#e8a45c', '#fff6e6'], b: ['#a9adb8', '#f4f1ec'], c: ['#f6e4d8', '#ffffff'] }[k], F = q ? f : new T.Color(f).lerp(new T.Color('#7a5a3c'), .5).getStyle(), S = q ? l : new T.Color(l).lerp(new T.Color('#7a5a3c'), .42).getStyle(), w = q === 2 ? 1.2 : 1;
+    const g = G(ball(.17, F, 0, .17, -.06, .9, w, 1.25 * w), ball(.13, S, 0, .15, .08, .9, .95 * w, .8), [[-.09, .1], [.09, .1], [-.09, -.18], [.09, -.18]].map(a => ball(.048, S, a[0], .04, a[1], .9)), ball(.17, F, 0, .39, .12, .95, 1.08 * w, .95), ball(.085, S, 0, .34, .235, .8, 1.15, .75), ball(.026, DARK, 0, .37, .3, .8, 1.3, .7),
+      [-1, 1].map(d => [ball(.028, DARK, d * .075, .425, .262, 1.15, 1, .6), ball(.01, glow('#ffffff'), d * .075 + .008, .437, .28), ball(.03, '#ff9fb0', d * .125, .36, .225, .6, 1.1, .5)]));
+    if (k === 'a') g.add([-1, 1].map(d => [rot(cone(.075, .17, F, d * .11, .5, .1), 0, 0, -d * .22), rot(cone(.04, .1, '#ffb9b0', d * .112, .505, .135), 0, 0, -d * .22)]), ball(.06, S, 0, .48, .24, 1.3, .6, .4), ball(.07, S, 0, .24, -.27));
+    if (k === 'b') g.add([-1, 1].map(d => rot(cone(.07, .13, F, d * .1, .51, .12), 0, 0, -d * .2)), [-.05, 0, .05].map(x => box(.02, .07, .03, '#6e7380', x, .5, .235, .008)), rope('cattail', [[0, .2, -.24], [.05, .3, -.36], [.02, .46, -.36], [-.04, .52, -.32]], .032, F));
+    if (k === 'c') g.add([-1, 1].map(d => [rot(ball(.058, F, d * .085, .65, .08, 2.7, 1, .65), -.12, 0, -d * .16), rot(ball(.034, '#ffb3bd', d * .087, .65, .112, 3.2, 1, .5), -.12, 0, -d * .16)]), ball(.075, '#ffffff', 0, .2, -.27));
+    if (q === 0) g.add(ball(.05, '#6b4a2e', .1, .22, .05, .6), ball(.045, '#6b4a2e', -.12, .2, -.1, .6), ball(.035, '#6b4a2e', .06, .5, .15, .6), ball(.05, '#6b4a2e', .03, .31, -.12, .5));
+    if (q === 1) g.add([[0, .55, .1, .075], [.08, .52, .07, .055], [-.08, .53, .11, .05], [.1, .3, -.12, .07], [-.1, .29, -.06, .06], [0, .34, -.16, .06]].map(a => ball(a[3], '#ffffff', a[0], a[1], a[2])));
+    if (q === 2) g.add([[.14, .2, 0], [-.14, .2, 0], [.12, .24, -.18], [-.12, .24, -.18], [0, .33, -.1], [.12, .5, .1], [-.12, .5, .1], [0, .56, .1]].map(a => ball(.075, F, ...a)));
+    if (bow) { const b = ribbon(bow); b.scale.setScalar(.62); b.position.set(k === 'c' ? .13 : 0, k === 'c' ? .5 : .5, k === 'c' ? .2 : .2); b.rotation.x = -.5; g.add(b); }
+    return g;
+  }
+  const RIB = { 1: '#e8443a', 2: '#2f7de0', 3: '#29a85a' };
   function item(c) {
+    if (c[0] === 'm') return pet(c[1], +c[2]);
+    if (c[0] === 'n') return pet(c[1], 3, RIB[c[2]]);
+    if (c[0] === 'r' && c.length === 2) return ribbon(RIB[c[1]]);
     const k = c[0], v = c[1];
     if (k === 'l') { const g = garment(v); if (c[2] === '0') g.add(ball(.05, '#8a6a42', .06, .13, .05, .4), ball(.035, '#8a6a42', -.09, .13, -.05, .4), ball(.03, '#8a6a42', -.02, .13, .13, .4)); if (c[2] === '1') g.add(ball(.05, '#8fe3ff', .18, .17, .1), ball(.04, '#8fe3ff', -.16, .19, .06), ball(.045, '#8fe3ff', .02, .2, -.14)); if (c[2] === '2') g.scale.y = 1.35; return g; }
     if (k === 'F') return G([...c.slice(1)].map((q, i) => at(garment(q, 1), 0, i * .16, 0)));
@@ -124,12 +143,13 @@ const View = (() => {
     if (k === 6) return G(ball(.25, '#ffd84d', 0, .08, -.03, .8, 1, 1.15), ball(.17, '#ffd84d', 0, .34, .12), rot(cone(.07, .16, '#ff9a3d', 0, .32, .27), 1.57), ball(.03, DARK, -.075, .39, .26), ball(.03, DARK, .075, .39, .26), ball(.1, '#ffc21a', -.24, .1, -.05, .7, .5, 1.2), ball(.1, '#ffc21a', .24, .1, -.05, .7, .5, 1.2));
     if (k === 7) return G(ball(.46, '#e8532e', 0, -.2, 0, .78, 1.02, 1.02), ball(.462, '#2f7de0', .02, -.2, 0, .775, .55, 1.03), box(.6, .05, .28, '#ffc53d', 0, -.12, .42, .025), cyl(.02, .02, .2, '#59616b', 0, .14, 0, 8), [0, 1].map(i => rot(box(.3, .03, .09, ['#29a85a', '#ffc53d'][i], 0, .33, 0, .01), 0, i * 1.57, .1)));
     if (k === 8) return G(rot(ring(.3, .055, '#ffc21a', 0, 0, 0), Math.PI / 2), Array.from({ length: 6 }, (_, i) => { const a = i / 6 * 6.283; return [cone(.085, .26, '#ffc21a', Math.sin(a) * .3, .02, Math.cos(a) * .3), ball(.045, ['#ff5b7f', '#5de3ff'][i % 2], Math.sin(a) * .3, .28, Math.cos(a) * .3)]; }), ball(.06, '#ff5b7f', 0, .03, .35));
+    if (k === 9) return G(ball(.4, '#3b3440', 0, 0, 0, .85, 1.02, 1.02), cyl(.6, .6, .05, '#3b3440', 0, -.05, 0, 28), cyl(.41, .43, .1, '#c9402f', 0, 0, 0, 24));
     return new T.Group();
   }
   function worker(look, color, wear = 0) {
     const n = look % 6, c = COLORS[color % 6], S = SKIN(LOOKS[n][1]), g = new T.Group(), inn = new T.Group(), body = new T.Group(), hd = new T.Group();
     const foot = () => bake(G(ball(.17, '#fffaf0', 0, 0, .05, .7, .85, 1.25), cyl(.1, .11, .3, '#5d6f8c', 0, .04, 0, 12))), f1 = foot(), f2 = foot(), arm = () => cyl(.09, .1, 1, c, 0, 0, 0, 10), a1 = arm(), a2 = arm(), h1 = ball(.115, S, 0, 0, 0), h2 = ball(.115, S, 0, 0, 0);
-const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, .5), ball(.034, glow('#ffffff'), d * .185 + .03, .1, .445, 1, 1, .5), ball(.018, glow('#ffffff'), d * .185 - .028, .01, .447, 1, 1, .5)]).flat()); hd.position.y = 1.36; hd.scale.setScalar(1.14); hd.position.y = 1.4; hd.add(bake(head(n)), eyes); const top = wear ? bake(hat(wear)) : null; if (top) { top.position.set(0, [.7, .6, .62, .56, .5, .58][n], [.08, -.02, 0, 0, 0, -.02][n]); if (wear === 3 || wear === 4 || wear === 2 || wear === 7) top.position.y -= .06; hd.add(top); }
+const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, .5), ball(.034, glow('#ffffff'), d * .185 + .03, .1, .445, 1, 1, .5), ball(.018, glow('#ffffff'), d * .185 - .028, .01, .447, 1, 1, .5)]).flat()); hd.position.y = 1.36; hd.scale.setScalar(1.14); hd.position.y = 1.4; hd.add(bake(head(n)), eyes); const top = wear ? bake(hat(wear)) : null; if (top) { top.position.set(0, [.7, .6, .62, .56, .5, .58][n], [.08, -.02, 0, 0, 0, -.02][n]); if (wear === 9) { top.position.y -= .1; top.position.z -= .1; top.rotation.x = -.28; top.scale.setScalar(.84); } if (wear === 3 || wear === 4 || wear === 2 || wear === 7) top.position.y -= .06; hd.add(top); }
     const band = n === 3 || n === 1 ? '#fff4dc' : '#f7dca6'; body.add(bake(G(ball(.36, c, 0, .66, 0, 1.05, 1, .85), box(.46, .5, .12, band, 0, .42, .27, .06), heart(1.5, '#ff6f91', 0, .68, .345))), hd, a1, a2, h1, h2);
     inn.add(f1, f2, body); inn.scale.setScalar(.62); g.add(inn); g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
     g.userData = { inn, top, f1, f2, body, hd, h1, h2, a1, a2, ph: 0, blink: Math.random() * 4, eyes }; reach(g.userData, -.5, .37, .14, .5, .37, .14); f1.position.set(-.17, .11, 0); f2.position.set(.17, .11, 0); return g;
@@ -207,12 +227,18 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
 
   // --- fixed stations -------------------------------------------------------
   function station(s, job, tint) {
-    const W = '#f4f6f8', top = { wash: '#ffffff', ware: '#fff0c9', bloom: '#fffbe8', fix: '#ffffff' }[job], leg = { wash: '#ffa8c5', ware: '#ffc062', bloom: '#8fd694', fix: '#ffc75e' }[job];
+    const W = '#f4f6f8', top = { wash: '#ffffff', ware: '#fff0c9', bloom: '#fffbe8', fix: '#ffffff', pet: '#fff6ea' }[job], leg = { wash: '#ffa8c5', ware: '#ffc062', bloom: '#8fd694', fix: '#ffc75e', pet: '#f7b58a' }[job];
     const base = c => box(.94, .6, .94, c || leg, 0, 0, 0, .14), cap = c => box(1.02, .13, 1.02, c || top, 0, .56, 0, .06);
     const k = s.k;
     if (k === 'table') return s.a ? G(base('#6fc7e8'), cap('#dff6ff')) : G(base(), cap(), heart(1.3, '#ffffff', 0, .3, .47));
     if (k === 'bin') return G(cyl(.4, .34, .62, '#8f86d8', 0, 0, 0), cyl(.44, .44, .1, '#b3abf0', 0, .6, 0), cyl(.33, .33, .02, '#6b5a86', 0, .7, 0), face(0, .4, .39, 1.05));
     if (k === 'out') return G(base('#ffd84d'), cap('#fff'), face(0, .34, .47, 1.15), [-1, 1].map(i => cyl(.04, .04, .95, '#fff', i * .43, .66, -.35, 8)), [0, 1, 2, 3].map(i => rot(box(.27, .07, .62, i % 2 ? '#fff' : '#ff7f9f', -.39 + i * .26, 1.5, -.12, .03), .32)), heart(2, '#ff7f9f', 0, 1.3, .3));
+    if (k === 'tub') return G(base('#8fd3ea'), face(0, .3, .47, 1), box(1, .18, .96, '#ffffff', 0, .54, 0, .08), box(.8, .03, .74, '#bfeaf7', 0, .71, 0, .02), [[-.34, .28], [.3, .3], [.36, -.2], [-.3, -.3], [.1, .34]].map((a, i) => ball(.07 + i % 2 * .03, '#ffffff', a[0], .73, a[1], .7)), cyl(.03, .03, .42, '#c9d3da', -.4, .7, -.38, 8), rot(cyl(.1, .06, .07, '#c9d3da', -.36, 1.1, -.3, 12), .5));
+    if (k === 'blow') return G(base('#f29ac0'), face(0, .3, .47, 1), cap('#ffe3ef'), box(.07, .62, .8, '#f7bcd5', -.46, .67, -.04, .03), box(.07, .62, .8, '#f7bcd5', .46, .67, -.04, .03), box(.96, .62, .07, '#ffd9e8', 0, .67, -.44, .03), box(1, .14, .9, '#f29ac0', 0, 1.27, -.02, .06), rot(cyl(.13, .13, .05, '#ffffff', 0, 1.38, .28), .2), ball(.05, glow('#ffb35c'), .32, 1.36, .43));
+    if (k === 'src' && job === 'pet') {
+      if (s.a[0] === 'm') return G(cyl(.47, .4, .4, '#d9a86c', 0, 0, 0), rot(ring(.45, .07, '#c08d52', 0, .4, 0), 1.57), cyl(.38, .38, .06, '#fff0dd', 0, .34, 0), at(pet(s.a[1], 0), 0, .36, -.02, 1.25), rot(box(.3, .16, .04, '#fffaf0', 0, .14, .45, .02), -.12), heart(1.2, '#ff8fb0', 0, .24, .48));
+      return G(base(), cap(RIB[s.a[1]]), rot(cyl(.2, .2, .2, '#fff0dd', -.12, .86, -.12), 1.57), rot(cyl(.16, .16, .24, RIB[s.a[1]], -.12, .86, -.12), 1.57), rot(at(item(s.a), .16, .74, .2, 1.05), -.7), face(0, .3, .47, 1));
+    }
     if (k === 'src') {
       if (job === 'wash') { const g = G(cyl(.46, .38, .62, '#ffd59a', 0, 0, 0), face(0, .36, .43, 1), rot(ring(.44, .05, '#d99a55', 0, .62, 0), 1.57)); [[-.12, .1], [.14, -.08], [.02, .12]].forEach((a, i) => g.add(rot(at(item(s.a), a[0], .58 + i * .07, a[1], .95), 0, i * 1.3))); return g; }
       if (s.a === 'K') return G(base('#e0a565'), cap('#ffdca3'), [0, 1, 2].map(i => box(.8 - i * .06, .1, .7, i % 2 ? '#c98f52' : '#d9a262', 0, .68 + i * .1, 0, .02)));
@@ -225,6 +251,7 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
     if (k === 'washer' || k === 'dryer') { const c = k === 'washer' ? '#d9f4ff' : '#ffc27a', d = ring(.24, .055, k === 'washer' ? '#ff8fb8' : '#ff6f61', 0, .31, .45); return G(box(.94, .95, .9, c, 0, 0, 0, .09), d, rot(cyl(.22, .22, .03, k === 'washer' ? '#8fe0ff' : '#ff9d6b', 0, .31, .44), 1.57), ball(.05, '#ffffff', -.08, .39, .49, 1, .7, .4), face(0, .73, .46, 1.05, 0), k === 'dryer' ? heart(1.5, '#ff6f61', .25, 1, -.1) : bloomy('#ff8fb8', .25, .97, -.1, 1.1)); }
     if (k === 'work') {
       if (job === 'wash') return G(base('#ff7fae'), face(0, .32, .47, 1), box(1.02, .13, 1.02, '#ffe0ec', 0, .56, 0, .06), box(.78, .02, .6, '#fff', 0, .67, 0, .02), rot(box(.2, .12, .14, '#e2558d', .33, .67, -.33, .05), 0, .5));
+      if (job === 'pet') return G(base('#8fc79a'), face(0, .32, .47, 1), cap('#eaf7e6'), box(.74, .03, .66, '#bfe3c4', 0, .67, .05, .02), rot(G(box(.05, .03, .3, '#c9d3da', -.03, 0, 0, .01), box(.05, .03, .3, '#c9d3da', .03, 0, 0, .01), ring(.05, .018, '#e8443a', -.06, .015, -.18), ring(.05, .018, '#e8443a', .06, .015, -.18)), 0, .6).translateX(.0), cyl(.03, .03, .5, '#c9d3da', -.4, .67, -.38, 8), box(.3, .05, .06, '#c9d3da', -.28, 1.14, -.38, .02));
       if (job === 'ware') return G(base('#6fc7b0'), face(0, .32, .47, 1), cap('#ffe27a'), rot(cyl(.16, .16, .1, '#f7ead0', -.05, .84, -.4), 1.57), box(.5, .34, .08, '#e8443a', 0, .66, -.42, .03), rot(ring(.12, .035, '#c98f52', 0, .95, -.35), 0));
       return G(base('#b58cf0'), face(0, .32, .47, 1), cap('#f3e8ff'), [-.3, 0, .3].map((x, i) => rot(cyl(.11, .11, .16, ['#ff4d8d', '#ffc913', '#4dabf7'][i], x + .08, .8, -.36), 0, 0, 1.57)));
     }
@@ -256,9 +283,9 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
   // bg = sky/haze, gr = ground outside, f = floor tiles, wall = counters, room = back wall
   const PAL = {
     wash: { bg: '#dcebf0', gr: '#cfc8bd', f: ['#fbfaf5', '#d3e8e8'], wall: '#8fc4c4', room: '#f3ead9' }, ware: { bg: '#dfe3e6', gr: '#b9b8b4', f: ['#d9d5cc', '#cfcbc2'], wall: '#d99a63', room: '#b9c6cf' },
-    bloom: { bg: '#cfe6f2', gr: '#c9c4ba', f: ['#e6c9ae', '#dcb99b'], wall: '#b98a68', room: '#eee4d2' }, fix: { bg: '#dbe6ec', gr: '#a9abae', f: ['#c9ccd0', '#bec2c7'], wall: '#7d93ad', room: '#c4d0d6' }
+    bloom: { bg: '#cfe6f2', gr: '#c9c4ba', f: ['#e6c9ae', '#dcb99b'], wall: '#b98a68', room: '#eee4d2' }, pet: { bg: '#dcecf2', gr: '#c6c3b8', f: ['#f6ead8', '#eedcc4'], wall: '#e3a877', room: '#e6efe2' }, fix: { bg: '#dbe6ec', gr: '#a9abae', f: ['#c9ccd0', '#bec2c7'], wall: '#7d93ad', room: '#c4d0d6' }
   };
-  const SKY = { sea: '#6fb9d6', night: '#232a48', river: '#8fae94', roof: '#c4e0f0', port: '#86b4c6' };
+  const SKY = { sea: '#6fb9d6', night: '#232a48', river: '#8fae94', roof: '#c4e0f0', park: '#cfe8ef', port: '#86b4c6' };
   function init(cv) {
     canvas = cv; ren = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
     ren.shadowMap.enabled = true; ren.shadowMap.autoUpdate = false; ren.shadowMap.type = T.PCFSoftShadowMap; ratio = Math.min(devicePixelRatio || 1, 2); ren.setPixelRatio(ratio);
@@ -273,18 +300,18 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
     zone = null; follow = null; L = Sim.level(j, m, sg); const job = L.job.id, P = PAL[job], sc = L.src.scene, root = new T.Group(), w = world = new T.Group();
     const bg = SKY[sc] || P.bg; scene.background = new T.Color(clay(bg)); scene.fog = new T.Fog(clay(bg), 34, 70);
     const dark = !!L.src.dark; hemi.intensity = dark ? .55 : 1.75; sun.intensity = dark ? .3 : 1.75; rim.intensity = .5; tick = -1; base = { h: hemi.intensity, dark };
-    const colors = sc === 'river' ? ['#c99a6b', '#bd8c5c'] : sc === 'sea' ? ['#e3c194', '#d8b382'] : sc === 'port' ? ['#c2c6c8', '#b5babd'] : P.f;
+    const colors = sc === 'park' ? ['#a9cf86', '#9fc77c'] : sc === 'river' ? ['#c99a6b', '#bd8c5c'] : sc === 'sea' ? ['#e3c194', '#d8b382'] : sc === 'port' ? ['#c2c6c8', '#b5babd'] : P.f;
     L.tiles.forEach((t, i) => {
       const x = i % L.W, y = i / L.W | 0, e = t.up ? 1.15 : 0; if (t.k === 'void' || t.hid) return;
       if (t.k === 'stair') { for (let q = 0; q < 3; q++) { const h = Sim.height(L, x + .5, y + (q + .5) / 3); root.add(box(1, h + .3, 1 / 3, q % 2 ? '#c9b296' : '#dcc7aa', x + .5, -.3, y + (q + .5) / 3, .02)); } return; }
       if (e && y === L.src.up - 1) { root.add(box(1.01, 1.12, .12, P.room, x + .5, -.28, y + .95, .02)); if (t.k !== 'solid' && L.tiles[i + L.W].k !== 'stair') root.add(box(1, .06, .06, '#7a6a58', x + .5, e + .5, y + .93, .02), box(.05, .5, .05, '#7a6a58', x + .5, e, y + .93, .02)); }
       const n = L.at[i];
-      const seed = (x * 7 + y * 13) % 5; root.add(rot(at(box(.985, .3, .985, t.k === 'road' ? '#8f939a' : L.src.bike && x > 11 ? '#d8d2c6' : t.k === 'slip' ? '#93cfe0' : t.k === 'belt' ? '#8d7fae' : colors[(x + y) % 2], 0, 0, 0, t.k === 'road' ? .02 : .05), x + .5, e - .3 - (t.k === 'floor' ? seed * .004 : t.k === 'road' ? .05 : 0), y + .5), 0, (seed - 2) * .006));
+      const seed = (x * 7 + y * 13) % 5; root.add(rot(at(box(.985, .3, .985, t.k === 'road' ? '#8f939a' : L.src.bike && x > 11 ? '#d8d2c6' : t.k === 'slip' ? sc === 'park' ? '#8a6848' : '#93cfe0' : t.k === 'belt' ? '#8d7fae' : colors[(x + y) % 2], 0, 0, 0, t.k === 'road' ? .02 : .05), x + .5, e - .3 - (t.k === 'floor' ? seed * .004 : t.k === 'road' ? .05 : 0), y + .5), 0, (seed - 2) * .006));
       if (t.k === 'solid' && n < 0) {
-        const X = x + .5, Y = y + .5, q = (x * 5 + y * 11) % 7, c = sc === 'sea' ? '#f1efe8' : sc === 'river' ? '#a87447' : P.wall, top = { wash: '#fbf7ee', ware: '#c98d58', bloom: '#d8b48f', fix: '#dfe4ea' }[job];
+        const X = x + .5, Y = y + .5, q = (x * 5 + y * 11) % 7, c = sc === 'sea' ? '#f1efe8' : sc === 'river' ? '#a87447' : sc === 'park' ? '#b98a5c' : P.wall, top = { pet: '#fff3e2', wash: '#fbf7ee', ware: '#c98d58', bloom: '#d8b48f', fix: '#dfe4ea' }[job];
         root.add(at(G(box(1, .64, 1, c, 0, 0, 0, .05), box(1.02, .1, 1.02, top, 0, .61, 0, .04), box(.8, .4, .03, new T.Color(c).multiplyScalar(.9).getStyle(), 0, .1, .5, .02)), X, e, Y)); if (y < L.H - 1 || q % 2) root.add(at(counterProp(job, q), X, .7 + e, Y));
       }
-      if (t.k === 'slip') { [[.25, .3], [.7, .6], [.45, .8]].forEach((a, q) => root.add(ball(.05 + q * .03, '#ffffff', x + a[0], .01, y + a[1], .5))); }
+      if (t.k === 'slip') { [[.25, .3], [.7, .6], [.45, .8]].forEach((a, q) => root.add(ball(.05 + q * .03, sc === 'park' ? '#a5805a' : '#ffffff', x + a[0], .01, y + a[1], sc === 'park' ? .25 : .5))); }
       if (t.k === 'belt') { const a = G(rot(box(.09, .02, .34, '#ffc913', -.1, .01, 0, .01), 0, .8), rot(box(.09, .02, .34, '#ffc913', .1, .01, 0, .01), 0, -.8)); a.position.set(x + .5, 0, y + .5); a.rotation.y = Math.atan2(t.b[0], t.b[1]); w.add(a); anim.push(T0 => { const k = (T0 * 1.9) % 1 - .5; a.position.x = x + .5 + t.b[0] * k * .55; a.position.z = y + .5 + t.b[1] * k * .55; }); }
       if (t.k === 'pad' && L.src.doors) {                        // a doorway to the other place
         const c = '()'.includes(L.pads.find(q => q[0] === x + .5 && q[1] === y + .5)[2]) ? '#e0762c' : '#3f6fa0', d = x % 19 ? 1 : -1; root.add(box(.8, .04, .8, c, x + .5, 0, y + .5, .02), [-.52, .52].map(z => box(.3, 2, .12, c, x + .5 + d * .3, 0, y + .5 + z, .02)), box(.3, .2, 1.16, c, x + .5 + d * .3, 2, y + .5, .02), box(.1, 1.95, .95, '#5a4636', x + .5 + d * .45, 0, y + .5, .02));
@@ -309,6 +336,7 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
     if (job === 'wash') return [() => G(bottle('#4f8fd0', -.2, 0), bottle('#e58a4a', .02, .08, .24), bottle('#6bb58a', .24, -.04, .34)), () => G(['#8fb8dc', '#ffffff', '#e8a9b4'].map((c, i) => box(.56, .1, .4, c, 0, i * .1, 0, .04))), () => plant(0, 0, 0, .9), () => G(box(.5, .3, .36, '#f4f0e6', 0, 0, 0, .04), box(.4, .12, .02, '#4f8fd0', 0, .1, .19, .01))][q] ?.() || G();
     if (job === 'ware') return [() => carton(0, 0, 0, 1.1, .2), () => G(rot(ring(.13, .05, '#c9a15f', -.15, .05, 0), 1.57), rot(ring(.13, .05, '#d9b27a', .18, .05, .1), 1.57)), () => G(box(.44, .03, .56, '#8a6a48', 0, 0, 0, .01), box(.36, .02, .46, '#ffffff', 0, .03, .02, .01), box(.14, .04, .05, '#9aa3ab', 0, .04, -.22, .01)), () => G(carton(-.14, 0, 0, .8), carton(-.1, .31, 0, .6, .3))][q] ?.() || G();
     if (job === 'bloom') return [() => plant(0, 0, 0, 1.1), () => G(plant(-.2, 0, 0, .8, '#7dbb6a'), plant(.2, 0, .1, .7, '#5f9e5a')), () => G(box(.5, .34, .3, '#9a7b5a', 0, 0, 0, .1), box(.3, .16, .02, '#e8dcc2', 0, .1, .16, .01)), () => G([0, 1, 2].map(i => cyl(.14, .1, .16, '#c9774f', 0, i * .09, 0, 12)))][q] ?.() || G();
+    if (job === 'pet') return [() => G(bottle('#8fd3ea', -.2, 0), bottle('#f29ac0', .02, .08, .24), bottle('#9bd08a', .24, -.04, .34)), () => G(cyl(.2, .16, .12, '#e8443a', 0, 0, 0, 16), cyl(.16, .16, .03, '#a8703f', 0, .1, 0, 16)), () => plant(0, 0, 0, .9), () => G(box(.34, .42, .2, '#f0c55a', 0, 0, 0, .03), box(.24, .16, .02, '#fffaf0', 0, .14, .1, .01)), () => G(ball(.12, '#e8443a', -.15, .1, .05), ball(.09, '#5aa7d8', .14, .08, -.05))][q] ?.() || G();
     return [() => G(box(.6, .24, .3, '#c9402f', 0, 0, 0, .04), box(.62, .05, .32, '#a93427', 0, .22, 0, .02), rot(ring(.09, .02, '#59616b', 0, .3, 0), 0)), () => G(cyl(.14, .14, .34, '#d8a52f', -.15, 0, 0, 14), cyl(.12, .12, .28, '#3f6fa0', .18, 0, .06, 14)), () => G(rot(box(.5, .04, .08, '#aab2ba', 0, .02, 0, .02), 0, .4), rot(box(.44, .05, .05, '#8b949c', .02, .02, .18, .02), 0, -.3)), () => tyre(0, 0, 0)][q] ?.() || G();
   }
   // Three-storey Thai shophouse with a shutter, sign and air-conditioner.
@@ -342,10 +370,10 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
   const plane = (c, w) => { const g = mesh(geo('gr', () => { const g = new T.PlaneGeometry(110, 110, 70, 70).rotateX(-Math.PI / 2), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 22, u.getY(i) * 22); return g; }), M(c), L.W / 2, -.62, L.H / 2); g.receiveShadow = true; w.add(g); };
   const sign = (c, x, w = 3, ic) => G(box(w, .7, .08, c, x, 1.45, -.1, .02), box(w * .6, .13, .02, '#fffaf0', x + .15, 1.82, -.05, .01), box(w * .4, .09, .02, '#fffaf0', x + .15, 1.6, -.05, .01), ic);
   const shelf = (x, n, items) => G(box(n * .55 + .3, .06, .4, '#b98a5a', x, 1.2, 0, .02), Array.from({ length: n }, (_, i) => at(items(i), x - (n - 1) * .275 + i * .55, 1.26, 0)));
-  const decor = (job, x) => job === 'wash' ? shelf(x, 6, i => bottle(['#4f8fd0', '#e58a4a', '#6bb58a', '#c96a86'][i % 4], 0, 0, .28)) : job === 'ware' ? shelf(x, 6, i => carton(0, 0, 0, .8, i * .1)) : job === 'bloom' ? shelf(x, 6, i => plant(0, 0, 0, .9, i % 2 ? '#6fae63' : '#86bf74')) : shelf(x, 6, i => i % 2 ? bottle('#d8a52f', 0, 0, .3) : at(rot(ring(.2, .08, '#3a3d42', 0, .28, 0), 0), 0, 0, 0));
+  const decor = (job, x) => job === 'pet' ? shelf(x, 6, i => bottle(['#8fd3ea', '#f29ac0', '#9bd08a', '#f0c55a'][i % 4], 0, 0, .28)) : job === 'wash' ? shelf(x, 6, i => bottle(['#4f8fd0', '#e58a4a', '#6bb58a', '#c96a86'][i % 4], 0, 0, .28)) : job === 'ware' ? shelf(x, 6, i => carton(0, 0, 0, .8, i * .1)) : job === 'bloom' ? shelf(x, 6, i => plant(0, 0, 0, .9, i % 2 ? '#6fae63' : '#86bf74')) : shelf(x, 6, i => i % 2 ? bottle('#d8a52f', 0, 0, .3) : at(rot(ring(.2, .08, '#3a3d42', 0, .28, 0), 0), 0, 0, 0));
   // Shop on the left, a real soi on the right with a crossing road.
   function street(job, root, w) {
-    const P = PAL[job], H = L.H; plane(P.gr, w); root.add(box(12.6, .5, H + .7, '#a9a69e', 6, -.8, H / 2, .03), room(P.room, { wash: '#7fb3b8', ware: '#c07f45', bloom: '#8fae7a' }[job]), sign({ wash: '#4f8fb0', ware: '#d9742c', bloom: '#c96a86' }[job], 3.6), decor(job, 8.6), clock(6, 1.7));
+    const P = PAL[job], H = L.H; plane(P.gr, w); root.add(box(12.6, .5, H + .7, '#a9a69e', 6, -.8, H / 2, .03), room(P.room, { wash: '#7fb3b8', ware: '#c07f45', bloom: '#8fae7a', pet: '#dd9a63' }[job]), sign({ wash: '#4f8fb0', ware: '#d9742c', bloom: '#c96a86', pet: '#4f9a86' }[job], 3.6), decor(job, 8.6), clock(6, 1.7));
     root.add(box(2.02, .06, 60, '#84888f', 18, -.32, H / 2, .01), box(60, .06, 5, '#84888f', 12 + 30, -.33, H / 2, .01)); for (let i = 0; i < 18; i++) root.add(box(.08, .02, .9, '#f7f3e4', 18, -.05, -14 + i * 2, .01)); for (let i = 0; i < 7; i++) if (i !== 3) root.add(box(.9, .02, .1, '#f7f3e4', 12.8 + i * 1.75, -.05, H / 2, .01));
     for (const x of [16.6, 19.4]) for (let i = 0; i < 6; i++) root.add(box(.5, .02, .4, '#f7f3e4', x, -.045, 2.1 + i * .95, .01));
     root.add([[-10, 7], [13.2, 2], [22.2, 5]].map(([x, n], a) => Array.from({ length: n }, (_, i) => shophouse(x + 1 + i * 3.05, a ? -1.7 : -5.4, i + a * 2, 2 + (i + a) % 2, -.3))), pole(12.7, -.3, 5), pole(20.4, -.3, 5), pole(28, -.3, 5));
@@ -379,6 +407,18 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
       hi.add(rope('line', [[.2, 1.95, .02], [1.8, 1.8, .02], [3.4, 1.95, .02]], .015, '#59616b'), ['#ffffff', '#8fb8dc', '#e8a9b4', '#f0d58a'].map((c, i) => G(box(.44, .5, .05, c, .7 + i * .62, 1.32, .03, .03), i % 2 ? null : box(.66, .16, .05, c, .7 + i * .62, 1.64, .03, .03))));
       for (let i = 0; i < 9; i++) root.add(shophouse(cx - 12.4 + i * 3.1, -5.6, i, 2 + (i * 5) % 3 % 2)); for (const d of [-1, 1]) for (let i = 0; i < 2; i++) root.add(rot(shophouse(cx + d * (W / 2 + 6), 1.2 + i * 3.1, i + 2 + d, 2), 0, -d * Math.PI / 2));
       road(H + 5); root.add(pole(-2.2, -2.6, 8), pole(W + 2.4, -2.6, 8), tree(-2, H - 2), tree(W + 2.2, H - .4, .9), bike('#c9402f', -2.2, 4.4, 1.2), bike('#3f6fa0', W + 2.3, 3.8, 1.9), bike('#59616b', W + 2.4, 5, 1.8), plant(-1.3, -.62, H - .6, 1.5), plant(W + 1.2, -.62, 1, 1.4), truck('#e8a92c', cx - 5, H + 5.6, 1.57), [0, 1, 2].map(i => box(.5, .02, 2.2, '#f7f3e4', cx + 5 + i * .9, -.58, H + 5, .01)));
+    }
+    if (job === 'pet' && !sc) {                                    // neighbourhood pet salon
+      slab('#b9b1a3'); hi.add(room(P.room, '#dd9a63'), sign('#4f9a86', W * .5 - 3), clock(W * .5, 1.55), decor('pet', W - 3)); for (const [x, c] of [[1, '#f0c55a'], [2, '#8fd3ea'], [3, '#f29ac0']]) hi.add(G(ball(.12, c, x, 1.5, -.1, .85, 1, .3), [-.13, -.045, .045, .13].map((d, i) => ball(.05, c, x + d, 1.68 + (i % 3 ? .04 : 0), -.1, 1, 1, .4))));
+      for (let i = 0; i < 9; i++) root.add(shophouse(cx - 12.4 + i * 3.1, -5.6, i + 3, 2 + (i * 3) % 2)); for (const d of [-1, 1]) for (let i = 0; i < 2; i++) root.add(rot(shophouse(cx + d * (W / 2 + 6), 1.2 + i * 3.1, i + 3 + d, 2), 0, -d * Math.PI / 2));
+      road(H + 5); root.add(pole(-2.2, -2.6, 8), pole(W + 2.4, -2.6, 8), tree(-2, H - 2), tree(W + 2.2, H - .4, .9), bike('#3f8a5a', -2.2, 4.4, 1.2), plant(-1.3, -.62, H - .6, 1.5), plant(W + 1.2, -.62, 1, 1.4), truck('#4f9a86', cx - 5, H + 5.6, 1.57));
+    }
+    if (sc === 'park') {                                           // grooming day in the neighbourhood park
+      root.add(box(W + 26, .1, H + 14, '#a4c983', cx, -.66, cz, .02), box(W + .7, .5, H + .7, '#93b873', cx, -.8, cz, .04), box(60, .06, 2.2, '#d9cbb0', cx, -.6, H + 2.4, .02));
+      for (let i = 0; i < 13; i++) root.add(tree(cx - 15 + i * 2.5, -3.4 - (i % 3) * 1.1, 1 + R(i) * .35)); for (const d of [-1, 1]) for (let i = 0; i < 3; i++) root.add(tree(cx + d * (W / 2 + 2.4 + R(i + d) * 2), 1 + i * 3, .9 + R(i) * .3));
+      const bench = (x, z) => at(G(box(1.8, .08, .5, '#b98a5c', 0, .42, 0, .02), box(1.8, .4, .07, '#b98a5c', 0, .58, -.25, .02), [-.7, .7].map(a => box(.08, .42, .45, '#59616b', a, 0, 0, .02))), x, -.6, z); root.add(bench(cx - 5, H + 1.5), bench(cx + 4.5, H + 1.5), bench(cx, -1.7));
+      for (let i = 0; i < 22; i++) root.add(bloomy(['#ffffff', '#ffd257', '#f7a8c0'][i % 3], (i % 2 ? -1 : 1) * (W / 2 + 1 + R(i) * 1.6) + cx, -.52, R(i, 3) * H, .8)); for (let i = 0; i < 15; i++) root.add(box(.08, .6, .08, '#f4efe2', cx - 7 + i, -.6, -1.05, .02)); root.add(box(14.2, .07, .05, '#f4efe2', cx, -.18, -1.02, .01), box(14.2, .07, .05, '#f4efe2', cx, -.4, -1.02, .01));
+      for (let i = 0; i < 8; i++) root.add(shophouse(cx - 11 + i * 3.1, -9.6, i, 2)); root.add([-1, 1].map(d => G(cyl(.05, .05, 2.6, '#f4efe2', cx + d * 7.2, -.6, -.5, 8), cone(1.5, .7, d < 0 ? '#e87a6a' : '#5fae9e', cx + d * 7.2, 1.9, -.5, 10))));
     }
     if (job === 'ware') {                                          // distribution warehouse, trucks at the doors
       const n = sc === 'night'; slab('#a9a69e'); root.add(box(W + 12, .06, H + 5, '#b3b1ab', cx, -.64, cz - 2, .02), box(W + 13, 4.6, .3, P.room, cx, -.62, -4.4, .02)); for (let i = 0; i < 27; i++) root.add(box(.1, 4.5, .06, '#a5b4be', cx - 13 + i, -.6, -4.22, .02));
@@ -467,12 +507,13 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
       const q = S[s.n], x = s.x + s.w / 2, z = s.y + s.h / 2, k = 's' + s.n;
       if (s.k === 'dock') put(k, 'D' + +Sim.dockOpen(+s.a, t, L), x, 0, z, 1, s.ry);
       if (!q) return; const it = q[3] ? q[3].split(',') : [];
-      if (Sim.HOLD[s.k]) it.forEach((c, i) => put(k, c, x, .68, z, 1.12));
+      if (Sim.HOLD[s.k]) it.forEach((c, i) => put(k, c, x, s.k === 'tub' ? .6 : .68, z, 1.12, 'mn'.includes(c[0]) ? s.ry + Math.sin(now * 2 + s.n) * .25 : 0));
+      if (s.k === 'blow') it.forEach(c => { put(k, c, x, .68, z, 1.02, s.ry + (q[1] === 1 ? Math.sin(now * 14) * .25 : Math.sin(now * 3) * .4)); if (q[1] === 1 && Math.random() < dt * 8) burst(x, 1.1, z, ['#ffffff', '#ffe3ef'], 1, 1.4); });
       if (s.k === 'washer' || s.k === 'dryer') it.forEach((c, i) => { const r = q[1] === 1 ? now * 7 : 0; const e = put(k + i, c, x + Math.sin(s.ry) * .3 + (i ? .14 : -.14) * Math.cos(s.ry), q[1] === 1 ? .3 : .98, z + Math.cos(s.ry) * .3, .75); if (q[1] === 1) { e.g.visible = false; } else { e.g.visible = true; e.g.position.set(x + (i ? .2 : -.2), .97 + Sim.height(L, x, z), z); } if (r && Math.random() < dt * 4) burst(x, 1, z, s.k === 'washer' ? ['#ffffff', '#bff2ff'] : ['#ffd9a8', '#ffffff'], 1, 1); });
       if (s.k === 'plot') { const c = it[0]; if (q[1] === 1) put(k, 'P1', x, .43, z); if (q[1] === 2) put(k, 'Q' + c, x, .42, z, .6 + q[2] * 1.1, Math.sin(now * 2 + s.n) * .15); if (q[1] === 3) put(k, 'R' + c, x, .42, z, 1 - Math.max(0, q[2] - .6) * .5, Math.sin(now * 2 + s.n) * .3); if (q[1] === 4) put(k, 'P4', x, .43, z); }
       if (s.k === 'bay') { const o = st.o.find(o => o[4] === +s.a); if (o) { const p = it.find(c => /^!p/.test(c)), e = put(k, 'V' + (p ? p[2] : '-') + o[0], x, .1, z); const a = Math.min(1, (performance.now() - (L.car ||= {})[s.n + ':' + o[0]] || ((L.car[s.n + ':' + o[0]] = performance.now()), 0)) / 420); e.g.position.y = .1 + (1 - a) * (1 - a) * 5; e.g.rotation.z = q[2] > 0 ? Math.sin(now * 40) * .02 : 0; } }
     });
-    st.f.forEach(f => put('f' + f[0], f[3], f[1], f[4] >= 0 ? .75 + Math.sin(Math.min(1, f[4] / 6.5) * Math.PI) * .8 : .03, f[2], 1, f[4] >= 0 ? now * 9 : f[0]));
+    st.f.forEach(f => f[3][0] === 'm' && f[4] < 0 ? put('f' + f[0], f[3], f[1], .03 + Math.abs(Math.sin(now * 9 + f[0])) * .07, f[2], 1.05, f[5] || 0) : put('f' + f[0], f[3], f[1], f[4] >= 0 ? .75 + Math.sin(Math.min(1, f[4] / 6.5) * Math.PI) * .8 : .03, f[2], 1, f[4] >= 0 ? now * 9 : f[0]));
     (st.i || []).forEach(g => { put('gift' + g[0], 'B0', g[1], .06 + Math.abs(Math.sin(now * 3 + g[0])) * .14, g[2], 1.05, Math.sin(now * 2 + g[0]) * .4); if (Math.random() < dt * 3) burst(g[1], .6, g[2], ['#ffd84d', '#ffffff'], 1, 1); });
     if (st.c) { const s = L.st[st.c[0]], k = Math.min(1, st.c[1] / .8); put('crow', 'crow', s.x + .5 - (1 - k) * 6, .5 + (1 - k) * 4 + Math.abs(Math.sin(now * 9)) * .06, s.y + .95, 1.35, Math.PI * .9 + Math.sin(now * 5) * .2); }
     for (let i = who.length; i < people.length; i++) if (people[i]) { scene.remove(people[i].g); people[i] = null; }
@@ -481,7 +522,7 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
       const key = [p.look, p.color, p.hat || 0, p.ride || 0].join('/'); let e = people[i];
       if (!e || e.key !== key) { if (e) scene.remove(e.g); e = people[i] = { key, g: worker(p.look, p.color, p.hat || 0), r: 0, r0: 1 }; scene.add(e.g); }
       const g = e.g, u = g.userData, tr = Math.atan2(p.dx, p.dy); let d = tr - e.r; d = Math.atan2(Math.sin(d), Math.cos(d));
-      const base0 = Sim.height(L, p.x, p.y), ride = Sim.riding(L, p), dr = d * Math.min(1, dt * (ride ? 9 : 16)); e.r += dr; g.position.set(p.x, base0, p.y); g.rotation.set(0, e.r, 0); g.scale.setScalar(1.52); g.visible = true;
+      const base0 = Sim.height(L, p.x, p.y), ride = Sim.riding(L, p), dr = d * Math.min(1, dt * (ride ? 9 : 16)); e.r += dr; g.position.set(p.x, base0, p.y); g.rotation.set(0, e.r, 0); g.scale.setScalar(p.big ? 1.95 : 1.52); g.visible = true;
       if (p.z > 0) { const k = 1.5 - p.z; g.position.y = L.src.cars ? base0 + Math.sin(k * 6.3) * 1.6 : -k * 5; g.rotation.z = k * 4; g.visible = k < .5; }
       saddle(e, u, ride, p, dr, dt, now);
       u.ph += dt * (p.moving ? 15 : 3); u.blink -= dt; if (u.blink < 0) u.blink = 2 + Math.random() * 3;
