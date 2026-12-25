@@ -21,7 +21,7 @@
   </div>
   <div id="rank" class="rank"></div>
   <div id="skill" class="skill"></div>
-  <button id="solo" class="big">เล่นเครื่องนี้</button>
+  <div class="duo"><button id="solo" class="big">เล่นเครื่องนี้</button><button id="learn" class="big alt">ฝึกงาน</button></div>
   <div class="online">
     <button id="host" class="big alt" disabled>เปิดห้องออนไลน์</button>
     <form id="joinf"><input id="code" maxlength="4" placeholder="รหัสห้อง" aria-label="รหัสห้อง" autocomplete="off" autocapitalize="characters"><button id="join" disabled>เข้าห้อง</button></form>
@@ -53,7 +53,8 @@
   <div id="note" role="status"></div>
   <div id="buff"></div>
   <div class="clock"><b id="score">0</b><span id="stars"></span><b id="time">2:30</b></div>
-  <div class="tools"><button id="help" class="sq" aria-label="ลูกศรช่วยเหลือ" title="ลูกศรช่วยเหลือ">?</button><button id="mute" class="sq"></button><button id="quit" class="sq" aria-label="ออกจากกะ">✕</button></div>
+  <div class="tools"><button id="talk" class="sq" aria-label="คุยกับเพื่อน" title="คุยกับเพื่อน" aria-expanded="false"></button><button id="help" class="sq" aria-label="ลูกศรช่วยเหลือ" title="ลูกศรช่วยเหลือ">?</button><button id="mute" class="sq"></button><button id="quit" class="sq" aria-label="ออกจากกะ">✕</button></div>
+  <div id="emo" hidden></div>
   <div id="hint"></div>
   <div id="stick"><i></i></div>
   <div id="btns"><button data-b="u" id="bu" class="cell" aria-label="ใช้ของ"></button><button data-b="k" id="bk" class="cell" aria-label="สกิล"></button><button data-b="t">โยน</button><button data-b="w">ทำงาน</button><button data-b="d">พุ่ง</button><button data-b="g">หยิบ/วาง</button></div>
