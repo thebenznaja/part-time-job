@@ -9,7 +9,7 @@ const Bot = (() => {
     { name: 'มือโปร', desc: 'เร็วมาก แบกทีมได้', speed: .88, react: .2, rest: .08, cast: 1 }
   ];
 
-  const open = (L, x, y) => { for (const [a, b] of [[.3, .3], [-.3, .3], [.3, -.3], [-.3, -.3]]) { const t = L.tiles[Math.floor(y + b) * L.W + Math.floor(x + a)]; if (!t || t.k === 'solid' || t.k === 'void') return false; } return true; };
+  const open = (L, x, y) => { for (const [a, b] of [[.3, .3], [-.3, .3], [.3, -.3], [-.3, -.3]]) { const t = L.tiles[Math.floor(y + b) * L.W + Math.floor(x + a)]; if (!t || t.k === 'solid' || t.k === 'void' || !S0.conn(L, Math.floor(y) * L.W + Math.floor(x), Math.floor(y + b) * L.W + Math.floor(x + a))) return false; } return true; };
   const clear = (L, x, y, X, Y) => { const n = Math.ceil(Math.hypot(X - x, Y - y) / .2); for (let i = 1; i <= n; i++) if (!open(L, x + (X - x) * i / n, y + (Y - y) * i / n)) return false; return true; };
 
   // What the other bots are already on their way to do counts as done, so two bots never chase one thing.
@@ -67,12 +67,14 @@ const Bot = (() => {
         if (d > (g.walk ? .3 : .45)) close !== false && close < .3 ? go(g.x, g.y) : go(...(P[i] || [g.x, g.y])); else if (g.act === 'g') { if (a && (a.k === 'src' || st.s.some(q => q[0] === a.n && q[3]))) go(b.x * 2 - a.x - a.w / 2, b.y * 2 - a.y - a.h / 2, .35); else press(); }
       } else {
         const s = L.st[g.s], hit = S0.target(L, b)?.n === g.s;
-        if (hit && (close === false || close < .75) && g.ic !== 'crow') { if (g.act === 'w') out.w = 1; else if (g.act === 'g' && !(g.hold && !S0.dockOpen(+s.a, t))) press(); }
+        if (hit && (close === false || close < .75) && g.ic !== 'crow') { if (g.act === 'w') out.w = 1; else if (g.act === 'g' && !(g.hold && !S0.dockOpen(+s.a, t, L))) press(); }
         else if (close !== false && close < .3) { const x = Math.max(s.x + .5, Math.min(s.x + s.w - .5, b.x)), y = Math.max(s.y + .5, Math.min(s.y + s.h - .5, b.y)); if (g.ic !== 'crow') go(x, y, .5); }
         else if (P.length) go(...P[i]);
       }
     }
-    const lead = L.src.glide || L.tiles[on]?.k === 'slip' ? .28 : .06, dx = tx - b.x, dy = ty - b.y; let x = dx - b.vx * lead, y = dy - b.vy * lead; const d = Math.hypot(x, y);
+    // look both ways before crossing
+    for (const c of L.src.cars || []) { const side = Math.sign(tx - b.x), gap = (c.x - b.x) * side; if (gap > .7 && gap < 1.75) for (let q = 0; q < 1; q += .1) if (Math.abs(S0.car(c, t + q)[1] - b.y) < 1.7) { tx = b.x; ty = b.y; break; } }
+    const lead = L.src.glide || L.tiles[on]?.k === 'slip' ? .28 : L.tiles[on]?.k === 'road' ? .13 : .06, dx = tx - b.x, dy = ty - b.y; let x = dx - b.vx * lead, y = dy - b.vy * lead; const d = Math.hypot(x, y);
     if (d > .06 && (tx !== b.x || ty !== b.y)) {
       const v = Math.min(sp, sp === SPEED ? Math.max(.25, d * 2.4) : sp); out.x = x / d * v; out.y = y / d * v;
       // blocked by somebody: step aside for a moment

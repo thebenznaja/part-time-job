@@ -9,7 +9,11 @@ const Sim = (() => {
         { name: 'ซอยสบู่ฟู', twist: 'พื้นฟองสบู่ลื่นไถล', g: [
           '#abc#WWW#DDD#O#', '#.............#', '#.............#', 'T....~~~~~....G', 'T....~TTT~....G', 'T....~~~~~....G', '#.............#', '#.............#', '##X##TT#TT##O##'] },
         { name: 'เรือซักผ้าข้ามสมุทร', goal: 0.6, twist: 'เรือโคลง ตัวไหลซ้ายขวา', tilt: 1.7, scene: 'sea', g: [
-          '##ab#WW###DD###', '#......T......#', 'c......T......O', '#......T......#', 'T.............T', 'T.............T', '#......T......#', 'G......T......O', '##GG#TT###XX###'] }] },
+          '##ab#WW###DD###', '#......T......#', 'c......T......O', '#......T......#', 'T.............T', 'T.............T', '#......T......#', 'G......T......O', '##GG#TT###XX###'] },
+        { name: 'ร้านซักสองชั้น', goal: 0.8, twist: 'ซักชั้นล่าง อบและพับชั้นบน โยนลงมาก็ได้', up: 4, scene: 'loft', g: [
+          '##DD#DD##GG#TT#', '#.............#', '#.............#', '#.............#', '#....==.......#', '#....==.......#', 'a.............O', 'b.............#', 'c....TT..TT...O', '#.............#', '##X##WWW##TT###'] },
+        { name: 'ขี่มอไซค์ส่งผ้า', goal: 0.7, pat: 1.3, twist: 'ออกจากร้านแล้วขี่มอไซค์ไปส่งถึงบ้าน ระวังรถที่แยก', span: 15, bike: 1, spawn: [6, 4.5], scene: 'soi', cars: [{ x: 17.5, dir: 1, per: 8, ph: 0 }, { x: 18.5, dir: -1, per: 8, ph: .45 }], g: [
+          '#abc#WW#DD##%%%%%%%%%%O%%%', '#..........#.....::......%', 'T..........#:::::::::::::%', 'T...GG......:::::::::::::%', '#...........:::::::::::::%', '#..........#:::::::::::::%', '#..........#:::::::::::::%', 'X..........#.....::......%', '##TT##TT####%%%%%%%%%O%%%%'] }] },
     { id: 'ware', name: 'คลังพัสดุ', tag: 'แพ็ก ปิดเทป ตีตรา ส่งให้ทันรถ', color: '#ff9a6e', iv: 17,
       steps: ['หยิบกล่อง แล้วเติมของจากชั้นให้ครบตามใบสั่ง', 'วางที่เครื่องปิดเทป กดทำงานค้างไว้', 'ตีตราปลายทางที่แท่นตราสีเดียวกับใบสั่ง', 'ส่งขึ้นรถสีเดียวกัน ประตูรถผลัดกันปิด ดูไฟให้ดี'],
       show: [['K', 'ga'], ['Jab'], ['Zab1'], ['Zab1']],
@@ -17,7 +21,11 @@ const Sim = (() => {
         { name: 'คลังด่วนสายพาน', goal: 1.5, twist: 'สายพานวนพาคนและของไหล', g: [
           '#aabbKK##ccdd##', '#.............#', 'T.............G', '#..>>>>>>>v...G', 'T..^.TTT..v...#', '#..^<<<<<<<...#', 'T.............X', '#.............#', '#1#2#3##A#B#C##'] },
         { name: 'กะดึกไฟดับ', goal: 1.4, twist: 'มืด เห็นแค่รอบตัว', dark: 1, scene: 'night', g: [
-          '#abKK##T##cd###', '#.....#.#.....#', '1.............G', '2.....T.T.....G', '3.....T.T.....#', '#.............#', 'T.....#.#.....T', '#.............X', '##A###B####C###'] }] },
+          '#abKK##T##cd###', '#.....#.#.....#', '1.............G', '2.....T.T.....G', '3.....T.T.....#', '#.............#', 'T.....#.#.....T', '#.............X', '##A###B####C###'] },
+        { name: 'คลังสองชั้น', goal: 1.3, twist: 'ของอยู่ชั้นบน รถรออยู่ชั้นล่าง โยนลงมาก็ได้', up: 4, scene: 'loft', g: [
+          '#aabb#KK#ccdd##', '#.............#', '#.............#', '#.............#', '#........==...#', '#........==...#', 'T.............G', 'T.............G', '#....TTT......#', '#.............X', '#1#2#3##A#B#C##'] },
+        { name: 'ไรเดอร์ส่งทั้งซอย', goal: 1.1, pat: 1.3, homes: 1, twist: 'แพ็กเสร็จขี่มอไซค์ไปส่งบ้านตามสี ระวังรถที่แยก', span: 15, bike: 1, spawn: [6, 4.5], scene: 'soi', cars: [{ x: 17.5, dir: 1, per: 8, ph: 0 }, { x: 18.5, dir: -1, per: 8, ph: .45 }], g: [
+          '#ab#KK#cd#T#%%A%%%%%%%B%%%', '#..........#.....::......%', 'T..........#:::::::::::::%', 'T...TT......:::::::::::::%', '#...........:::::::::::::%', '#..........#:::::::::::::%', '#..........#:::::::::::::%', 'X..........#.....::......%', '#GG#1#2#3###%%%%%%%%%%C%%%'] }] },
     { id: 'bloom', name: 'ร้านดอกไม้', tag: 'ปลูก รดน้ำ จัดช่อ ไล่นกจอมขโมย', color: '#f58bb0', iv: 17,
       steps: ['หย่อนเมล็ดลงแปลง', 'ถือบัวรดน้ำ หันหาแปลงแล้วกดทำงานค้าง น้ำหมดเติมที่ก๊อก', 'เก็บตอนบานก่อนจะเหี่ยว นกมาเมื่อไรให้วิ่งไล่', 'รวมดอกบนโต๊ะ ห่อที่โต๊ะริบบิ้น แล้วส่ง'],
       show: [['sa', 'sb'], ['c3'], ['fa', 'fb'], ['wabc']],
@@ -26,7 +34,11 @@ const Sim = (() => {
           '##abc##H##GG#O#', '#.............#', 'Q..PP..PP..PP.T', '#.............T', '#.............T', 'Q..PP..PP..PP.T', '#.............#', '##X##TTTT##HO##'] },
         { name: 'ตลาดน้ำยามเช้า', goal: 0.6, twist: 'ข้ามด้วยแพ หรือโยนของข้ามฝั่ง', crow: 24, scene: 'river',
           movers: [{ x: 5, y: 2, w: 2, h: 2, dx: 3, per: 9, ph: 0 }, { x: 5, y: 5, w: 2, h: 2, dx: 3, per: 9, ph: .5 }], g: [
-          '#abc#     #GG##', '#...Q     T...O', 'H....     ....#', 'P....     ....T', 'P....     ....T', 'P....     ....O', 'H....     ....#', '#...Q     T...X', '#PPP#     #TT##'] }] },
+          '#abc#     #GG##', '#...Q     T...O', 'H....     ....#', 'P....     ....T', 'P....     ....T', 'P....     ....O', 'H....     ....#', '#...Q     T...X', '#PPP#     #TT##'] },
+        { name: 'เรือนเพาะชำหลังร้าน', goal: 0.8, crow: 26, twist: 'ปลูกในเรือนเพาะชำ เดินทะลุประตูไปขายหน้าร้าน', scene: 'shop2', zones: [[0, 11], [19, 30]], doors: 1, spawn: [6, 4.5], g: [
+          '#abc##H####%%%%%%%%##GG##TT###', '#.........#%%%%%%%%#.........#', 'Q.PP...PP.(%%%%%%%%)...TT....O', '#.........#%%%%%%%%#.........#', '#.........#%%%%%%%%#.........#', 'Q.PP...PP.[%%%%%%%%]...TT....O', '#.........#%%%%%%%%#.........#', '#.........#%%%%%%%%#.........#', '##X##TTT###%%%%%%%%##X##TT####'] },
+        { name: 'ขี่มอไซค์ส่งดอกไม้', goal: 0.7, pat: 1.3, crow: 24, twist: 'ห่อช่อแล้วขี่มอไซค์ไปส่งถึงบ้าน ระวังรถที่แยก', span: 15, bike: 1, spawn: [6, 4.5], scene: 'soi', cars: [{ x: 17.5, dir: 1, per: 8, ph: 0 }, { x: 18.5, dir: -1, per: 8, ph: .45 }], g: [
+          '#abc#H#GG#T#%%%%%%%%%%O%%%', '#..........#.....::......%', 'Q.PP..PP...#:::::::::::::%', '#...........:::::::::::::%', '#...........:::::::::::::%', 'Q.PP..PP...#:::::::::::::%', '#..........#:::::::::::::%', 'X..........#.....::......%', '##TT##TT####%%%%%%%%%O%%%%'] }] },
     { id: 'fix', name: 'อู่ซ่อมรถ', tag: 'เติมลม เชื่อมเหล็ก ผสมสี', color: '#7d9cf0', iv: 15,
       steps: ['ดูป้ายเหนือรถว่าขาดอะไร', 'ยางต้องเติมลม เหล็กต้องเชื่อม กดทำงานค้างไว้', 'ถือถังสีไปตักอีกสีเพื่อผสม แดง+เหลือง=ส้ม แดง+น้ำเงิน=ม่วง เหลือง+น้ำเงิน=เขียว', 'ใส่ครบแล้วกดทำงานค้างที่รถเพื่อขันน็อตส่งมอบ'],
       show: [['t1', 'po'], ['t0', 'e0'], ['pr', 'py', 'po'], ['e1']],
@@ -34,7 +46,11 @@ const Sim = (() => {
         { name: 'อู่ลุงสปริง', goal: 1.9, twist: 'รถเข้าพร้อมกัน 3 ช่อง', g: [
           '#aa#ee#ryb#UU##', '#.............#', 'N.............T', 'N.............T', '#..11..22..33.#', '#..11..22..33.#', '#.............#', '#.............#', '##TT##XX##TT###'] },
         { name: 'อู่ท่าเรือ', goal: 1.9, twist: 'พื้นเปียกลื่น มีช่องทางลัดใต้พื้น', glide: 1, scene: 'port', g: [
-          '#aa##   ##ryb##', '#....   .....T#', 'U.(..   ..)...T', 'U....   ......T', '#.11.......22.#', '#.11.......22.#', 'e....   ......#', 'e..33   ..NN.T#', '#..33   .X...##', '###############'] }] }
+          '#aa##   ##ryb##', '#....   .....T#', 'U.(..   ..)...T', 'U....   ......T', '#.11.......22.#', '#.11.......22.#', 'e....   ......#', 'e..33   ..NN.T#', '#..33   .X...##', '###############'] },
+        { name: 'อู่ตึกสองชั้น', goal: 1.6, twist: 'อะไหล่อยู่ชั้นบน รถจอดชั้นล่าง โยนลงมาก็ได้', up: 3, scene: 'loft', g: [
+          '#aa#ee#ryb#TT##', '#.............#', '#.............#', '#.==.......==.#', '#.==.......==.#', 'N.............T', 'N.11..22..33..U', '#.11..22..33..U', '#.............#', '#.............X', '###TT####TT####'] },
+        { name: 'อู่กับร้านอะไหล่', goal: 1.4, twist: 'อะไหล่หมด ต้องทะลุประตูไปหยิบที่ร้านข้างๆ', scene: 'shop2', zones: [[0, 11], [19, 30]], doors: 1, spawn: [6, 4.5], g: [
+          '#UU##NN##T#%%%%%%%%#aa##ee##T#', '#.........#%%%%%%%%#.........#', '#.11...22.(%%%%%%%%)....TT...#', '#.11...22.#%%%%%%%%#.........#', '#.........#%%%%%%%%#.........#', '#....33...[%%%%%%%%]....TT...#', 'T....33...#%%%%%%%%#.........#', '#.........#%%%%%%%%#.........#', '##X##TT####%%%%%%%%##r#y#b#X##'] }] }
   ];
   const MODES = [
     { id: 'coop', name: 'ช่วยกันทำกะ', desc: 'ทำเงินรวมให้ถึงเป้าใน 2:30 นาที', time: 150 },
@@ -59,16 +75,16 @@ const Sim = (() => {
     { name: 'นาฬิกาข้อมือ', desc: 'สกิลกลับมาเร็วขึ้น 12% ต่อขั้น', cost: [140, 320, 600] }, { name: 'กระปุกหมู', desc: 'เงินต่องานเพิ่ม 8% ต่อขั้น', cost: [160, 360, 680] },
     { name: 'กระเป๋าใบโต', desc: 'เริ่มกะพร้อมของสุ่ม 1 ชิ้น', cost: [250] }
   ];
-  // 40 stages: 5 chapters x 8 maps. Later chapters stack more rules and raise the goals.
+  // 56 stages: 7 chapters x 8 maps. Even chapters use the stairs, door and motorbike maps; later ones stack more rules and raise the goals.
   const RULES = {
     rush: { name: 'ลูกค้าแน่นร้าน', desc: 'งานเข้าเร็วขึ้น' }, hurry: { name: 'ลูกค้าใจร้อน', desc: 'รอได้สั้นลง' }, big: { name: 'ออเดอร์ใหญ่', desc: 'งานหลายชิ้นตั้งแต่ต้น' },
     wax: { name: 'พื้นเพิ่งขัดเงา', desc: 'ลื่น เบรกยาก' }, strict: { name: 'หัวหน้าดุ', desc: 'ลูกค้าหนีโดนหัก 25 บาท' }, short: { name: 'กะสั้น', desc: 'มีเวลาแค่ 2:05 นาที' }
   };
-  const CHAPTERS = ['เริ่มงานวันแรก', 'เริ่มมีลูกค้าประจำ', 'ร้านดังแล้ว', 'เทศกาลลดราคา', 'กะในตำนาน'];
+  const CHAPTERS = ['เริ่มงานวันแรก', 'ขยายสาขา', 'มีลูกค้าประจำ', 'ส่งไกลถึงบ้าน', 'ร้านดังแล้ว', 'เทศกาลลดราคา', 'กะในตำนาน'];
   const STAGES = [null]; { const R = Object.keys(RULES);
-    for (let c = 0; c < 5; c++) for (let i = 0; i < 8; i++) {
-      const job = i % 4, map = i >> 2, rules = []; for (let k = c * 2 + i; rules.length < [0, 1, 1, 2, 3][c]; k++) { const a = R[k % 6]; if (!rules.includes(a) && !(a === 'rush' && job === 3) && !(a === 'wax' && job === 3 && map === 1)) rules.push(a); }
-      STAGES.push({ n: STAGES.length, c, job, map, rules });
+    for (let c = 0; c < 7; c++) for (let i = 0; i < 8; i++) {
+      const job = i % 4, map = c === 6 ? [2, 3, 3, 2, 1, 2, 2, 3][i] : (c % 2) * 2 + (i >> 2), rules = []; for (let k = c * 2 + i; rules.length < [0, 0, 1, 1, 2, 2, 3][c]; k++) { const a = R[k % 6]; if (!rules.includes(a) && !(a === 'rush' && job === 3) && !(a === 'wax' && job === 3 && map === 1)) rules.push(a); }
+      STAGES.push({ n: STAGES.length, c, d: [0, .3, 1, 1.5, 2.4, 3, 4][c], job, map, rules });
     } }
   // Player level from total XP.
   const RANKS = [[1, 'มือใหม่'], [3, 'พนักงานพาร์ตไทม์'], [6, 'พนักงานประจำ'], [10, 'หัวหน้ากะ'], [15, 'ผู้จัดการร้าน'], [20, 'เจ้าของกิจการ']];
@@ -93,12 +109,13 @@ const Sim = (() => {
     if (sg && STAGES[sg].rules.includes('wax')) { const k = j + '/' + m + 'w', L = level(j, m); return cache[k] ||= { ...L, src: { ...L.src, glide: 1 } }; }
     if (cache[j + '/' + m]) return cache[j + '/' + m];
     const job = JOBS[j], src = job.maps[m], W = src.g[0].length, H = src.g.length;
-    const L = { job, src, W, H, tiles: [], st: [], at: [], pads: [], spawns: [] };
+    const L = { job, src, W, H, tiles: [], st: [], at: [], pads: [], to: [], spawns: [] };
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const ch = src.g[y][x]; let k = 'floor', b = null, s = -1;
       if (ch === ' ') k = 'void'; else if (ch === '~') k = 'slip';
       else if (BELT[ch] && !LEG[job.id][ch]) { k = 'belt'; b = BELT[ch]; }
-      else if (ch === '(' || ch === ')') { k = 'pad'; L.pads.push([x + .5, y + .5]); }
+      else if ('()[]'.includes(ch)) { k = 'pad'; L.pads.push([x + .5, y + .5, ch]); }
+      else if (ch === '=') k = 'stair'; else if (ch === ':') k = 'road'; else if (ch === '%') k = 'solid';
       else if (ch !== '.') {
         const d = LEG[job.id][ch] || COMMON[ch]; k = 'solid';
         const old = d[0] === 'bay' && L.st.findIndex(q => q.k === 'bay' && q.a === d[1]);
@@ -106,15 +123,25 @@ const Sim = (() => {
         else if (old !== false && old >= 0) { s = old; const q = L.st[s]; q.w = x - q.x + 1; q.h = y - q.y + 1; }
         else { s = L.st.length; L.st.push({ n: s, k: d[0], a: d[1], x, y, w: 1, h: 1 }); }
       }
-      L.tiles.push({ k, b }); L.at.push(s);
+      L.tiles.push({ k, b, up: y < (src.up || 0) ? 1 : 0, hid: ch === '%' }); L.at.push(s);
     }
-    const cx = W / 2, open = [];
-    L.tiles.forEach((t, i) => { if (t.k === 'floor') { const x = i % W + .5, y = (i / W | 0) + .5; open.push([Math.abs(x - cx) * .8 + Math.abs(y - H / 2), x, y]); } });
+    L.to = L.pads.map(q => L.pads.findIndex(o => o[2] === { '(': ')', ')': '(', '[': ']', ']': '[' }[q[2]]));
+    const [cx, cy] = src.spawn || [W / 2, H / 2], open = [];
+    L.tiles.forEach((t, i) => { if (t.k === 'floor') { const x = i % W + .5, y = (i / W | 0) + .5; open.push([Math.abs(x - cx) * .8 + Math.abs(y - cy) + (src.up && y < src.up + 2 ? 9 : 0), x, y]); } });
     open.sort((a, b) => a[0] - b[0]);
     for (const o of open) if (L.spawns.length < 4 && L.spawns.every(s => Math.hypot(s[0] - o[1], s[1] - o[2]) > 1.6)) L.spawns.push([o[1], o[2]]);
     return cache[j + '/' + m] = L;
   }
   const tile = (L, x, y) => { x = Math.floor(x); y = Math.floor(y); return x < 0 || y < 0 || x >= L.W || y >= L.H ? null : L.tiles[y * L.W + x]; };
+  // Two floors: rows above src.up are upstairs, 'stair' tiles (two rows) join them. Height is only for drawing and throwing.
+  const UP = 1.15;
+  function height(L, x, y) { const u = L.src.up; if (!u) return 0; const t = tile(L, x, y); return t && t.k === 'stair' ? UP * clamp(1 - (y - u) / 2, 0, 1) : y < u ? UP : 0; }
+  // Can you walk between two neighbouring tiles?
+  function conn(L, a, b) { if (a === b) return true; const s = L.tiles[a], t = L.tiles[b]; if (!s || !t) return false; if (s.k === 'stair' && t.k === 'stair') return true; if (s.k === 'stair' || t.k === 'stair') { const st = s.k === 'stair' ? a : b, fl = a + b - st, ry = Math.floor(st / L.W); return ry !== Math.floor(fl / L.W) && L.tiles[ry * L.W + fl % L.W].k === 'stair'; } return s.up === t.up; }
+  const onBike = (L, p) => { const t = L.src.bike && tile(L, p.x, p.y); return !!t && t.k === 'road'; };
+  const idx = (L, x, y) => Math.floor(y) * L.W + Math.floor(x);
+  // Cars crossing the street on motorbike maps: [x, y] at time t.
+  const car = (c, t) => { const k = ((t / c.per + c.ph) % 1 + 1) % 1, y = -5 + k * 34; return [c.x, c.dir > 0 ? y : 9 - y]; };
   const solid = (L, x, y) => { const t = tile(L, x, y); return !t || t.k === 'solid'; };
   const stationAt = (L, x, y) => { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= L.W || y >= L.H) return null; const n = L.at[y * L.W + x]; return n < 0 ? null : L.st[n]; };
 
@@ -129,19 +156,19 @@ const Sim = (() => {
     for (const [a, b] of [[0, 0], [.22, 0], [-.22, 0], [0, .22], [0, -.22]]) { const q = tile(L, x + a, y + b); if (q && q.k !== 'void') return true; }
     return !!riding(L, x, y, t);
   }
-  const dockOpen = (d, t) => Math.floor(Math.max(0, t) / 11) % 3 !== d - 1;
+  const dockOpen = (d, t, L) => L && L.src.homes ? true : Math.floor(Math.max(0, t) / 11) % 3 !== d - 1;
 
   // Movement runs on each player's own device, so walking never feels laggy.
   function newBody(x, y) { return { x, y, vx: 0, vy: 0, dx: 0, dy: 1, sx: x, sy: y, dash: 0, cd: 0, dead: 0, pad: 0 }; }
   function move(L, p, inp, dt, t, others, boost = 1) {
     p.cd = Math.max(0, p.cd - dt); p.dash = Math.max(0, p.dash - dt);
-    if (p.dead > 0) { p.dead -= dt; if (p.dead <= 0) { p.dead = 0; p.x = p.sx; p.y = p.sy; p.vx = p.vy = 0; } return; }
+    if (p.dead > 0) { p.dead -= dt; if (p.dead <= 0) { p.dead = 0; p.x = p.sx; p.y = p.sy; p.vx = p.vy = 0; p.on = undefined; p.hit = 0; } return; }
     let ix = inp.x, iy = inp.y; const m = Math.hypot(ix, iy);
     if (m > 1) { ix /= m; iy /= m; }
     if (m > .2) { const q = Math.hypot(ix, iy); p.dx = ix / q; p.dy = iy / q; }
     const here = tile(L, p.x, p.y) || { k: 'void' };
-    const grip = here.k === 'slip' ? 1.7 : L.src.glide ? 3.2 : 14;
-    const sp = 4.3 * boost, a = 1 - Math.exp(-grip * dt);
+    const grip = here.k === 'slip' ? 1.7 : here.k === 'road' && !L.src.glide ? 7 : L.src.glide ? 3.2 : 14;
+    const sp = 4.3 * boost * (here.k === 'road' ? 1.7 : 1), a = 1 - Math.exp(-grip * dt);
     if (inp.dash && p.cd <= 0) { p.cd = .75; p.dash = .17; p.vx = p.dx * 10.5; p.vy = p.dy * 10.5; }
     if (p.dash <= 0) { p.vx += (ix * sp - p.vx) * a; p.vy += (iy * sp - p.vy) * a; }
     let ox = 0, oy = 0;
@@ -151,18 +178,20 @@ const Sim = (() => {
     if (r) { const u = mover(r, t), v = mover(r, t - dt); p.x += u[0] - v[0]; p.y += u[1] - v[1]; }
     for (const o of others || []) { const ex = p.x - o.x, ey = p.y - o.y, d = Math.hypot(ex, ey); if (d < .6 && d > .001) { ox += ex / d * (.6 - d) * 12; oy += ey / d * (.6 - d) * 12; } }
     p.x += (p.vx + ox) * dt; p.y += (p.vy + oy) * dt;
-    const R = .3;
+    const R = .3, own = L.src.up ? p.on ?? idx(L, p.x, p.y) : -1;
     for (let k = 0; k < 2; k++) for (let y = Math.floor(p.y - R); y <= Math.floor(p.y + R); y++) for (let x = Math.floor(p.x - R); x <= Math.floor(p.x + R); x++) {
-      if (!solid(L, x + .5, y + .5)) continue;
+      if (!solid(L, x + .5, y + .5) && (own < 0 || conn(L, own, y * L.W + x))) continue;
       const nx = clamp(p.x, x, x + 1), ny = clamp(p.y, y, y + 1), ex = p.x - nx, ey = p.y - ny, d = Math.hypot(ex, ey);
       if (d >= R) continue;
       if (d < 1e-4) { const c = [[p.x - x, -1, 0], [x + 1 - p.x, 1, 0], [p.y - y, 0, -1], [y + 1 - p.y, 0, 1]].sort((q, w) => q[0] - w[0])[0]; p.x += c[1] * (c[0] + R); p.y += c[2] * (c[0] + R); }
       else { p.x = nx + ex / d * R; p.y = ny + ey / d * R; }
     }
-    if (L.pads.length === 2) {
+    if (L.src.up) p.on = idx(L, p.x, p.y);
+    if (L.pads.length) {
       const i = L.pads.findIndex(q => Math.hypot(q[0] - p.x, q[1] - p.y) < .42);
-      if (i < 0) p.pad = 0; else if (!p.pad) { p.pad = 1; p.x = L.pads[1 - i][0]; p.y = L.pads[1 - i][1]; p.tele = 1; }
+      if (i < 0) p.pad = 0; else if (!p.pad) { p.pad = 1; p.x = L.pads[L.to[i]][0]; p.y = L.pads[L.to[i]][1]; p.tele = 1; }
     }
+    for (const c of L.src.cars || []) { const [a, b] = car(c, t); if (t > 0 && Math.abs(p.x - a) < .72 && Math.abs(p.y - b) < 1.15) { p.dead = 1.5; p.hit = 1; p.on = undefined; } }
     if (p.dash <= 0 && !safe(L, p.x, p.y, t)) { p.dead = 1.5; p.fx = p.x; p.fy = p.y; }
   }
 
@@ -170,7 +199,7 @@ const Sim = (() => {
   function target(L, p) {
     let best = null, bs = 1e9;
     for (let y = Math.floor(p.y) - 1; y <= p.y + 1; y++) for (let x = Math.floor(p.x) - 1; x <= p.x + 1; x++) {
-      const s = stationAt(L, x + .5, y + .5); if (!s) continue;
+      const s = stationAt(L, x + .5, y + .5); if (!s || L.src.up && !conn(L, idx(L, p.x, p.y), y * L.W + x)) continue;
       const ex = clamp(p.x, x, x + 1) - p.x, ey = clamp(p.y, y, y + 1) - p.y, d = Math.hypot(ex, ey);
       if (d > .72) continue;
       const cx = x + .5 - p.x, cy = y + .5 - p.y, dot = (cx * p.dx + cy * p.dy) / Math.hypot(cx, cy);
@@ -179,9 +208,9 @@ const Sim = (() => {
     }
     return best;
   }
-  function floorNear(items, p) {
+  function floorNear(items, p, L) {
     let b = null, bd = .95;
-    for (const f of items) { const d = Math.hypot(f.x - p.x - p.dx * .35, f.y - p.y - p.dy * .35); if (!f.fly && d < bd) { bd = d; b = f; } }
+    for (const f of items) { const d = Math.hypot(f.x - p.x - p.dx * .35, f.y - p.y - p.dy * .35); if (!f.fly && d < bd && !(L && L.src.up && Math.abs(height(L, f.x, f.y) - height(L, p.x, p.y)) > .7)) { bd = d; b = f; } }
     return b;
   }
 
@@ -220,7 +249,7 @@ const Sim = (() => {
   const ev = (G, k, x, y, v) => { G.ev.push([++G.es, k, +x.toFixed(1), +y.toFixed(1), v || 0]); if (G.ev.length > 12) G.ev.shift(); };
   const mid = q => [q.s.x + q.s.w / 2, q.s.y + q.s.h / 2];
   const rate = n => [1, 1, .72, .58, .5][n] || 1;
-  function targets(n, j, m, sg = 0) { const c = sg ? STAGES[sg].c : 0; return [60 + 25 * c, 150 + 30 * c, 290 + 35 * c].map(v => v * (sg && STAGES[sg].rules.includes('short') ? .82 : 1)).map(v => Math.round(v * (JOBS[j].maps[m].goal || 1) / rate(n) / 10) * 10); }
+  function targets(n, j, m, sg = 0) { const c = sg ? STAGES[sg].d : 0; return [60 + 25 * c, 150 + 30 * c, 290 + 35 * c].map(v => v * (sg ? STAGES[sg].rules.reduce((q, k) => q * ({ short: .82, big: n === 1 ? .55 : n === 2 ? .7 : .9, wax: .92 }[k] || 1), 1) : 1)).map(v => Math.round(v * (JOBS[j].maps[m].goal || 1) / rate(n) / 10) * 10); }
 
   function newOrder(G) {
     const id = G.L.job.id, hard = Math.min(1, G.done / 8 + (G.R.big ? .6 : 0)); let need;
@@ -232,7 +261,7 @@ const Sim = (() => {
       const c = ['t1', 'e1', 'p' + pick(G, hard > .2 ? 'rybovg' : 'rybo')].sort(() => rnd(G) - .5);
       need = c.slice(0, 1 + (rnd(G) < .55) + (rnd(G) < hard * .6)).join();
     }
-    const tot = Math.round(((id === 'fix' ? 70 : 78) + (G.n === 1 ? 24 : 8) - hard * 14) * (G.R.hurry ? .75 : 1));
+    const tot = Math.round(((id === 'fix' ? 70 : 78) + (G.n === 1 ? 24 : 8) - hard * 14) * (G.R.hurry ? .75 : 1) * (G.L.src.pat || 1));
     return { id: G.id++, need, rem: tot, tot, v: 0 };
   }
   const worth = need => need.includes(',') || /^[tep]/.test(need) ? 16 + 12 * need.split(',').length : 18 + 10 * need.replace(/[^a-d]/g, '').length;
@@ -293,13 +322,13 @@ const Sim = (() => {
     }
     if (k === 'bay') { const n = q.i.indexOf(c); if (n < 0) return; q.i[n] = '!' + c; const o = G.ord.find(a => a.id === q.o); if (o) o.need = q.i.join(); return null; }
     if (k === 'out' || k === 'dock') {
-      if (!p || k === 'dock' && (!dockOpen(+q.s.a, G.t) || c.slice(-1) !== q.s.a)) return;
+      if (!p || k === 'dock' && (!dockOpen(+q.s.a, G.t, G.L) || c.slice(-1) !== q.s.a)) return;
       const o = G.ord.filter(a => a.need === c).sort((a, b) => a.rem - b.rem)[0]; if (!o) return;
       pay(G, o, p, ...mid(q)); return null;
     }
   }
   function grab(G, p) {
-    const s = target(G.L, p), q = s && G.S[s.n], f = !p.h && floorNear(G.fl, p);
+    const s = target(G.L, p), q = s && G.S[s.n], f = !p.h && floorNear(G.fl, p, G.L);
     if (p.h) {
       if (q) { const r = put(G, q, p.h, p); if (r === undefined) ev(G, 'no', p.x, p.y); else { const tap = q.s.k === 'tap'; p.h = r; ev(G, tap ? 'water' : 'put', p.x, p.y); } }
       else { G.fl.push({ id: G.id++, x: p.x + p.dx * .3, y: p.y + p.dy * .3, c: p.h }); p.h = null; ev(G, 'put', p.x, p.y); }
@@ -369,7 +398,7 @@ const Sim = (() => {
         const nx = f.x + f.vx * dt, ny = f.y + f.vy * dt; f.d += 9 * dt;
         const c = G.P.findIndex((p, n) => p && !p.off && !p.z && !p.h && (n !== f.by || f.d > 3) && Math.hypot(p.x - nx, p.y - ny) < .55);
         if (c >= 0) { G.P[c].h = f.c; gone(); ev(G, 'ok', nx, ny); continue; }
-        if (solid(G.L, nx, ny)) {
+        if (solid(G.L, nx, ny) || G.L.src.up && height(G.L, nx, ny) > height(G.L, f.x, f.y) + .7) {
           const s = stationAt(G.L, nx, ny), r = s && s.k !== 'src' ? put(G, G.S[s.n], f.c, G.P[f.by]) : undefined;
           if (r === null) { gone(); ev(G, 'put', nx, ny); continue; }
           f.fly = 0;
@@ -442,6 +471,6 @@ const Sim = (() => {
       c: G.cr ? [G.cr.n, r2(G.cr.t)] : 0
     };
   }
-  return { JOBS, MODES, STAGES, RULES, CHAPTERS, levelOf, rankOf, SKILLS, ITEMS, GEAR, gearOf, level, move, newBody, target, floorNear, create, step, snapshot, targets, mover, dockOpen, process, combine, worth, HOLD };
+  return { JOBS, MODES, STAGES, RULES, CHAPTERS, levelOf, rankOf, SKILLS, ITEMS, GEAR, gearOf, level, move, newBody, target, floorNear, create, step, snapshot, targets, mover, height, conn, car, riding: onBike, dockOpen, process, combine, worth, HOLD };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

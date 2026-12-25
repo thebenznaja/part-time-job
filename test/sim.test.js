@@ -45,7 +45,7 @@ S.JOBS.forEach((job, j) => job.maps.forEach((map, m) => {
   assert.equal(held(), null); assert.equal(G.done, 1, job.name + ' ' + map.name); assert(G.sc[0] > 0);
   // soak
   let max = 0; const L = G.L, B = L.spawns.map(s => S.newBody(...s)), I = B.map(() => ({ x: 0, y: 0 })), N = B.map(() => ({ g: 0, t: 0, w: 0 }));
-  const H = S.create(j, m, m, 4, 3);
+  const H = S.create(j, m, m % 3, 4, 3);
   for (let i = 0; i < 60 * 160; i++) {
     B.forEach((b, n) => { if (Math.random() < .03) I[n] = { x: Math.random() * 2 - 1, y: Math.random() * 2 - 1 }; S.move(L, b, { ...I[n], dash: Math.random() < .01 }, 1 / 60, H.t, B.filter(q => q !== b));
       assert(b.x > 0 && b.y > 0 && b.x < L.W && b.y < L.H, 'escaped'); if (Math.random() < .04) N[n].g++; if (Math.random() < .01) N[n].t++; if (Math.random() < .02) N[n].w ^= 1; });
@@ -55,3 +55,9 @@ S.JOBS.forEach((job, j) => job.maps.forEach((map, m) => {
   assert(max < 3400, 'snapshot too big ' + max); if (job.id === 'bloom') assert.equal([...H.fl.map(f => f.c), ...H.S.flatMap(q => q.i), ...H.P.map(p => p.h || '')].filter(c => /^c\d/.test(c)).length, 2, 'cans');
   console.log('ok', job.name, '/', map.name, 'max snapshot', max, 'B');
 }));
+// stairs work across their whole width, ledges block, doors lead to the other place, cars knock you back
+{ const L = S.level(0, 2), go = (L, x, y, ix, iy, t, sec = 1.5) => { const b = S.newBody(x, y); for (let i = 0; i < sec * 60; i++) S.move(L, b, { x: ix, y: iy }, 1 / 60, t, []); return b; };
+  for (const x of [5.4, 5.8, 6, 6.2, 6.6]) { assert(go(L, x, 6.7, 0, -1, -9).y < 3.9, 'up at ' + x); assert(go(L, x, 2.5, 0, 1, -9).y > 6.1, 'down at ' + x); }
+  assert(go(L, 3.5, 5, 0, -1, -9).y > 4.2); assert(go(L, 3.5, 2.5, 0, 1, -9).y < 3.8); assert(go(L, 4.4, 4.5, 1, 0, -9).x < 4.8);
+  const D = S.level(2, 2); assert(go(D, 9, 2.5, 1, 0, -9, .6).x > 19);
+  const C = S.level(1, 3), b = Object.assign(S.newBody(17.5, 4.5), { sx: 5.5 }); let hit = 0; for (let i = 0; i < 600; i++) { S.move(C, b, { x: 0, y: 0 }, 1 / 60, 1 + i / 60, []); hit ||= b.dead > 0; } assert(hit && b.x < 12); console.log('ok stairs, doors, cars'); }

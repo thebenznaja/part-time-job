@@ -10,11 +10,11 @@ const Guide = (() => {
   function field(L, x, y) {
     const n = L.W * L.H, D = new Float32Array(n).fill(Infinity), P = new Int32Array(n).fill(-1), ok = i => { const k = L.tiles[i].k; return k !== 'solid' && k !== 'void'; }, pad = L.pads.map(q => Math.floor(q[1]) * L.W + Math.floor(q[0]));
     let s = Math.max(0, Math.min(L.H - 1, Math.floor(y))) * L.W + Math.max(0, Math.min(L.W - 1, Math.floor(x))); D[s] = 0; const Q = [s];
-    for (let h = 0; h < Q.length; h++) { const i = Q[h], a = i % L.W, b = i / L.W | 0; const go = j => { if (ok(j) && D[j] === Infinity) { D[j] = D[i] + 1; P[j] = i; Q.push(j); } }; if (a) go(i - 1); if (a < L.W - 1) go(i + 1); if (b) go(i - L.W); if (b < L.H - 1) go(i + L.W); const k = pad.indexOf(i); if (k >= 0 && pad.length === 2) go(pad[1 - k]); }
+    for (let h = 0; h < Q.length; h++) { const i = Q[h], a = i % L.W, b = i / L.W | 0; const go = (j, w) => { if (ok(j) && (w || S0.conn(L, i, j)) && D[j] === Infinity) { D[j] = D[i] + 1; P[j] = i; Q.push(j); } }; if (a) go(i - 1); if (a < L.W - 1) go(i + 1); if (b) go(i - L.W); if (b < L.H - 1) go(i + L.W); const k = pad.indexOf(i); if (k >= 0) go(pad[L.to[k]], 1); }
     return { D, P };
   }
   function spot(L, F, s) {                                       // best tile to stand on for a station
-    let b = -1, bd = Infinity; for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + i, c = y + j; if (a < 0 || c < 0 || a >= L.W || c >= L.H) continue; const n = c * L.W + a; if (F.D[n] < bd) { bd = F.D[n]; b = n; } } return [b, bd];
+    let b = -1, bd = Infinity; for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + i, c = y + j; if (a < 0 || c < 0 || a >= L.W || c >= L.H) continue; const n = c * L.W + a; if (F.D[n] < bd && S0.conn(L, n, y * L.W + x)) { bd = F.D[n]; b = n; } } return [b, bd];
   }
 
   function next(L, st, p, h, t, slot = 0) {
@@ -61,7 +61,7 @@ const Guide = (() => {
       const needs = orders.map(o => [o, o[1].slice(1, -1), o[1].slice(-1)]), zs = all.filter(c => c[0] === 'Z'), open = needs.filter(n => { const i = zs.indexOf(n[0][1]); if (i >= 0) { zs.splice(i, 1); return false; } return true; });
       const dest = c => open.find(n => n[1] === c.slice(1));
       if (h) {
-        if (h[0] === 'Z') { const o = needs.find(n => n[0][1] === h); if (!o) return trash('ไม่มีใครสั่งกล่องนี้แล้ว ทิ้งได้'); const up = S0.dockOpen(+o[2], t); return { ...go(kind('dock', q => q.s.a === o[2]), up ? 'ส่งขึ้นรถสี' + TR[o[2]] : 'รอประตูรถสี' + TR[o[2]] + 'เปิด', 3, h, 'g', o[0]), hold: !up }; }
+        if (h[0] === 'Z') { const o = needs.find(n => n[0][1] === h); if (!o) return trash('ไม่มีใครสั่งกล่องนี้แล้ว ทิ้งได้'); const up = S0.dockOpen(+o[2], t, L); return { ...go(kind('dock', q => q.s.a === o[2]), L.src.homes ? 'ขี่ไปส่งบ้านสี' + TR[o[2]] : up ? 'ส่งขึ้นรถสี' + TR[o[2]] : 'รอประตูรถสี' + TR[o[2]] + 'เปิด', 3, h, 'g', o[0]), hold: !up }; }
         if (h[0] === 'J') { const o = dest(h); if (!o) return trash('ไม่มีใครสั่งกล่องนี้แล้ว ทิ้งได้'); return go(kind('stamp', q => q.s.a === o[2] && !q.i.length), 'วางกล่องที่แท่นตราสี' + TR[o[2]], 2, h, 'g', o[0]) || park(); }
         if (h[0] === 'K') { const c = h.slice(1), o = open.find(n => without(n[1], c) !== null); if (!o) return needs.length ? trash('ของในกล่องไม่ตรงใบสั่ง ทิ้งได้') : park('วางกล่องพักไว้', 0); const r = without(o[1], c); return r ? go(src('g' + r[0]), 'ใส่' + GD[r[0]] + 'ลงกล่อง', 0, 'g' + r[0], 'g', o[0]) : go(kind('work', q => !q.i.length), 'วางกล่องที่เครื่องปิดเทป', 1, h, 'g', o[0]) || park(); }
         return trash('หยิบกล่องก่อน แล้วค่อยใส่ของ');
@@ -128,7 +128,10 @@ const Guide = (() => {
       const r = L.src.movers.map(m => [...S0.mover(m, t), m]).sort((a, b) => Math.abs(a[1] + 1 - p.y) - Math.abs(b[1] + 1 - p.y))[0], mine = p.x < L.W / 2, here = mine ? r[0] < 5.12 : r[0] > 7.88;
       return { txt: here ? 'ก้าวขึ้นแพข้ามฝั่ง' : 'รอแพมาเทียบตรงนี้', x: here ? r[0] + 1 : mine ? 4.5 : 10.5, y: r[1] + 1, pts: [[p.x, p.y], [mine ? 4.5 : 10.5, r[1] + 1]] };
     }
-    const pts = []; for (let i = goal; i >= 0 && d < Infinity; i = F.P[i]) pts.unshift([i % L.W + .5, (i / L.W | 0) + .5]); if (pts.length) pts[0] = [p.x, p.y]; return { txt: '', x: g.x, y: g.y, pts, d };
+    const pts = []; for (let i = goal; i >= 0 && d < Infinity; i = F.P[i]) pts.unshift([i % L.W + .5, (i / L.W | 0) + .5]); if (pts.length) pts[0] = [p.x, p.y]; 
+    // the target is through a door: point at the door instead
+    if (L.src.doors) for (let i = 1; i < pts.length; i++) if (Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) > 1.6) return { txt: '', via: 'เดินผ่านประตู', x: pts[i - 1][0], y: pts[i - 1][1], pts, show: pts.slice(0, i), d };
+    return { txt: '', x: g.x, y: g.y, pts, d };
   }
   return { next, route, STEPS, field, spot };
 })();
