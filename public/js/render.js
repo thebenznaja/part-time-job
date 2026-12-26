@@ -279,6 +279,7 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
     const k = s.k;
     if (k === 'table') return s.a ? G(base('#2fa8e8'), cap('#9fe0ff')) : G(base(), cap(), heart(1.3, '#ffffff', 0, .3, .47));
     if (k === 'bin') return G(cyl(.4, .34, .62, job === 'pet' ? '#14a89a' : '#7a62e0', 0, 0, 0), cyl(.44, .44, .1, job === 'pet' ? '#5fdccb' : '#a994ff', 0, .6, 0), cyl(.33, .33, .02, '#6b5a86', 0, .7, 0), face(0, .4, .39, 1.05));
+    if (k === 'out' && s.a && L.seats) { const c = Sim.PLACES[s.a].c, l = new T.Color(c).lerp(new T.Color('#ffffff'), .7).getStyle(); return G(base(c), cap(l), face(0, .32, .47, 1.1), box(.62, .04, .5, '#ffffff', -.08, .68, .06, .02), cyl(.13, .13, .03, '#fff4dc', .32, .68, -.26, 16), ball(.11, '#ffc21a', .32, .71, -.26, .8), ball(.03, '#fff4dc', .32, .81, -.26)); }
     if (k === 'out' && s.a) { const c = Sim.PLACES[s.a].c, l = new T.Color(c).lerp(new T.Color('#ffffff'), .7).getStyle(); return G(base(c), cap(l), face(0, .34, .47, 1.15), [-1, 1].map(i => cyl(.04, .04, 1, '#fff', i * .43, .66, -.35, 8)), [0, 1, 2, 3].map(i => rot(box(.27, .07, .66, i % 2 ? '#fff' : c, -.39 + i * .26, 1.55, -.12, .03), .32)), ball(.17, c, 0, 1.95, -.1), heart(1.6, '#ffffff', 0, 1.95, .06)); }
     if (k === 'oven') return G(base('#c9553a'), box(1.02, .1, 1.02, '#ffd9a0', 0, .56, 0, .04), ball(.5, '#f08a5a', 0, .64, -.04, 1.1, .98, .95), cyl(.1, .12, .34, '#c9553a', .2, 1.08, -.2, 12), rot(cyl(.27, .27, .1, '#8a3a2a', 0, .84, .34), 1.57), rot(cyl(.22, .22, .11, '#3a2430', 0, .84, .35), 1.57), ball(.09, glow('#ff8a2f'), -.07, .72, .42, 1.2), ball(.07, glow('#ffd23f'), .06, .71, .43, 1.2), face(0, .3, .47, 1));
     if (k === 'pot') return G(base('#59667a'), box(1.02, .1, 1.02, '#a9b6c8', 0, .56, 0, .04), face(0, .3, .47, 1), cyl(.4, .37, .36, job === 'boba' ? '#ff9a4a' : '#dfe5ea', 0, .66, 0, 24), rot(ring(.4, .035, '#ffffff', 0, 1.02, 0), 1.57), cyl(.36, .36, .02, job === 'boba' ? '#8a5a48' : '#bfe8f5', 0, .985, 0, 24), [-1, 1].map(d => box(.12, .06, .16, '#3a2440', d * .46, .88, 0, .02)), [-.2, 0, .2].map(x => ball(.05, glow('#ffa53d'), x, .67, .38, 1.4)));
@@ -364,7 +365,7 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
   }
   function load(j, m, sg, vs) {
     if (world) { scene.remove(world); world.traverse(o => { if (o.isMesh && o.userData.own) o.geometry.dispose(); }); }
-    live.forEach(o => scene.remove(o.g)); live.clear(); people.forEach(p => p && scene.remove(p.g)); people = []; fx.forEach(f => scene.remove(f.o)); fx = []; anim = []; lamps.forEach(l => scene.remove(l)); lamps = [];
+    live.forEach(o => scene.remove(o.g)); live.clear(); people.forEach(p => p && scene.remove(p.g)); people = []; guests.forEach(e => scene.remove(e.g)); guests.clear(); fx.forEach(f => scene.remove(f.o)); fx = []; anim = []; lamps.forEach(l => scene.remove(l)); lamps = [];
     zone = null; follow = followZ = null; L = Sim.level(j, m, sg, vs); const job = L.job.id, P = PAL[job], sc = L.src.scene, root = new T.Group(), w = world = new T.Group();
     const bg = SKY[sc] || P.bg; scene.background = new T.Color(clay(bg)); scene.fog = new T.Fog(clay(bg), 34, 70);
     const dark = !!L.src.dark; hemi.intensity = dark ? .55 : 1.75; sun.intensity = dark ? .3 : 1.75; rim.intensity = .5; tick = -1; base = { h: hemi.intensity, dark };
@@ -391,7 +392,7 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
       if (s.k !== 'bay') { const f = [[0, 1, 0], [0, -1, Math.PI], [1, 0, Math.PI / 2], [-1, 0, -Math.PI / 2]].find(d => { const t = L.tiles[(s.y + d[1]) * L.W + s.x + d[0]]; return s.x + d[0] >= 0 && s.x + d[0] < L.W && s.y + d[1] >= 0 && t && t.k !== 'solid' && t.k !== 'void'; }); g.rotation.y = s.y === L.H - 1 || s.y === L.src.base ? 0 : f ? f[2] : 0; }
       s.ry = g.rotation.y; root.add(g);
     });
-    scenery(sc, job, root, w);
+    scenery(sc, job, root, w); if (L.seats) porch(root, w);
     const b = bake(root); b.children.forEach(o => o.userData.own = 1); w.add(b); scene.add(w);
     sun.position.set(L.W / 2 - 6, 16, L.H / 2 + 7); sun.target.position.set(L.W / 2, 0, L.H / 2);
   }
@@ -438,7 +439,7 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
   const container = (c, x, y, z, ry = 0) => rot(at(G(box(4.4, 1.6, 1.7, c, 0, 0, 0, .03), Array.from({ length: 11 }, (_, i) => box(.12, 1.4, 1.76, new T.Color(c).multiplyScalar(.88).getStyle(), i * .4 - 2, .1, 0, .01))), x, y, z), 0, ry);
   function stilt(x, z, i) { const c = ['#ff9a6a', '#5fc8b8', '#ffc850'][i % 3], g = G([[-1.1, .8], [1.1, .8], [-1.1, -.8], [1.1, -.8]].map(a => cyl(.08, .08, .9, '#6f4d33', a[0], -.6, a[1], 8)), box(3, .12, 2.6, '#b98556', 0, .2, .2, .02), box(2.4, 1.3, 1.6, c, 0, .3, -.2, .02), [0, 1, 2, 3].map(k => box(2.42, .03, 1.62, '#7a5236', 0, .55 + k * .28, -.2, .01)), box(.5, .9, .05, '#5a3d29', -.6, .32, .62, .01), box(.6, .5, .05, '#e9dcc3', .5, .75, .62, .01), [-1, 1].map(d => rot(box(3, .1, 1.5, i % 2 ? '#e8583f' : '#3f8fd0', 0, 1.95, d * .55 - .2, .02), d * .62)), plant(1.2, .32, 1.1, 1)); return at(g, x, 0, z); }
   // Back wall and half side walls, like a cut-away room.
-  function room(c, trim, h = 2.6, x0 = 0, W = L.src.zones ? 11 : L.src.city ? 12 : L.W) { const D = (L.src.city ? 9 : L.H) * .42, pale = '#' + new T.Color(c).lerp(new T.Color('#ffffff'), .5).getHexString(); return at(G(box(W + 1, h, .3, c, W / 2, -.3, -.32, .03), box(W + 1.06, .14, .4, trim, W / 2, h - .32, -.32, .02), box(W + 1, .3, .34, trim, W / 2, .66, -.31, .01), Array.from({ length: Math.floor(W) }, (_, i) => box(.42, h - 1.3, .02, pale, i + .5, .96, -.165, .01)), [-.3, W + .3].map(x => G(box(.3, h, D, c, x, -.3, D / 2 - .4, .03), box(.4, .14, D + .06, trim, x, h - .32, D / 2 - .4, .02)))), x0, 0, 0); }
+  function room(c, trim, h = 2.6, x0 = 0, W = L.src.zones ? 11 : L.src.city ? 12 : L.W) { const D = (L.src.city ? 9 : L.H) * .42, pale = '#' + new T.Color(c).lerp(new T.Color('#ffffff'), .5).getHexString(); return at(G(box(W + 1, h, .3, c, W / 2, -.3, -.32, .03), box(W + 1.06, .14, .4, trim, W / 2, h - .32, -.32, .02), box(W + 1, .3, .34, trim, W / 2, .66, -.31, .01), Array.from({ length: Math.floor(W) }, (_, i) => box(.42, h - 1.3, .02, pale, i + .5, .96, -.165, .01)), [-.3, ...L.seats && (x0 || !L.src.zones) ? [] : [W + .3]].map(x => G(box(.3, h, D, c, x, -.3, D / 2 - .4, .03), box(.4, .14, D + .06, trim, x, h - .32, D / 2 - .4, .02)))), x0, 0, 0); }
   const clock = (x, y) => G(rot(cyl(.28, .28, .06, '#ffffff', x, y, -.17, 24), 1.57), ring(.28, .03, '#59616b', x, y, -.12), box(.03, .17, .02, '#33363b', x, y, -.1, .005), rot(box(.03, .13, .02, '#33363b', x + .05, y - .01, -.1, .005), 0, 0, -1.4));
 
   const umbrella = (c, x, z) => at(G(cyl(.035, .035, 1.7, '#ffffff', 0, 0, 0, 8), cone(.95, .42, c, 0, 1.55, 0, 12), ball(.06, '#ffffff', 0, 1.98, 0)), x, -.62, z);
@@ -591,6 +592,69 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
     }
   }
 
+  // --- customers who wait at the counter (pickup mode) ---
+  // Animals, so nobody mistakes them for a worker. Same build and joints as worker(), without the apron.
+  const GUESTS = [['#b97f4e', '#5fb8e8'], ['#ffb0c4', '#6fcf9a'], ['#7fd06a', '#ffb347'], ['#ffdf5a', '#ff7f9f'], ['#fffaf2', '#e8564a'], ['#f08a3c', '#5f8ff0'], ['#a9b4c8', '#ffcf4a'], ['#f5c465', '#4fbfae']];
+  function guest(n, vip) {
+    const [f, c] = GUESTS[n], W = '#fff4dc', two = q => [-1, 1].map(q), g = new T.Group(), inn = new T.Group(), body = new T.Group(), hd = new T.Group();
+    const skull = G(ball(.46, f, 0, 0, 0, .97, 1.1, .97), two(d => ball(.092, '#ff8fa0', d * .33, -.11, .325, .62, 1, .4)));
+    if (n === 0) skull.add(...two(d => G(ball(.16, f, d * .33, .39, 0), ball(.09, W, d * .33, .4, .1, 1, 1, .6))), ball(.17, W, 0, -.13, .38, .75, 1.1, .6), ball(.06, DARK, 0, -.07, .49, .8, 1.2, .7));
+    if (n === 1) skull.add(...two(d => rot(cone(.14, .26, f, d * .28, .32, .02), 0, 0, -d * .45)), rot(cyl(.13, .14, .1, '#ff8aa6', 0, -.1, .42, 16), 1.57), ...two(d => ball(.028, '#a8405c', d * .05, -.1, .52)));
+    if (n === 2) skull.add(...two(d => G(ball(.16, f, d * .24, .38, .16), ball(.1, '#ffffff', d * .24, .41, .25), ball(.055, DARK, d * .24, .42, .335))), rope('frog', [[-.22, -.13, .4], [0, -.2, .45], [.22, -.13, .4]], .022, '#2f6b3a'));
+    if (n === 3) skull.add(rot(cone(.1, .2, '#ff9a3d', 0, -.08, .4), 1.57), ...[-.09, 0, .09].map(x => rot(cone(.05, .2, f, x, .42, 0), 0, 0, -x * 4)));
+    if (n === 4) skull.add(...two(d => G(ball(.15, DARK, d * .33, .39, 0), ball(.15, DARK, d * .19, .02, .345, 1.2, 1, .4))), ball(.055, DARK, 0, -.09, .47, .8, 1.2, .7));
+    if (n === 5) skull.add(...two(d => G(rot(cone(.16, .36, f, d * .28, .3, 0), 0, 0, -d * .25), rot(cone(.09, .22, W, d * .285, .32, .08), 0, 0, -d * .25), ball(.2, W, d * .17, -.17, .3, .7, 1, .6))), ball(.06, DARK, 0, -.08, .47));
+    if (n === 6) skull.add(...two(d => G(ball(.22, f, d * .44, .24, 0, 1, 1, .6), ball(.13, '#ffd6e0', d * .44, .24, .1, 1, 1, .4))), ball(.1, DARK, 0, -.05, .43, 1.35, .9, .7));
+    if (n === 7) skull.add(...Array.from({ length: 11 }, (_, i) => ball(.17, '#d07a30', Math.sin(i * .571) * .45, Math.cos(i * .571) * .46, -.06)), ball(.15, W, 0, -.14, .38, .75, 1.1, .6), ball(.055, DARK, 0, -.08, .48, .8, 1.2, .7));
+    const foot = () => bake(G(ball(.17, f, 0, 0, .05, .7, .9, 1.2), cyl(.11, .12, .2, '#5d6f8c', 0, .04, 0, 12))), f1 = foot(), f2 = foot(), arm = () => cyl(.09, .1, 1, c, 0, 0, 0, 10), a1 = arm(), a2 = arm(), h1 = ball(.13, f, 0, 0, 0), h2 = ball(.13, f, 0, 0, 0);
+    const eyes = G(n === 2 ? [] : two(d => [ball(.08, n === 4 ? '#ffffff' : DARK, d * .185, .05, .405, 1.3, 1, .5), ball(.034, n === 4 ? DARK : glow('#ffffff'), d * .185 + .02, .07, .45, 1, 1, .5)]).flat()), top = vip ? bake(hat(8)) : null;
+    hd.scale.set(1.38, 1.33, 1.34); hd.position.y = 1.19; hd.add(bake(skull), eyes); if (top) { top.position.set(0, .56, 0); hd.add(top); }
+    body.add(bake(G(ball(.36, c, 0, .49, 0, .86, 1.04, .88), [.36, .5, .62].map(y => ball(.028, '#ffffff', 0, y, .33 - Math.abs(y - .49) * .25)))), hd, a1, a2, h1, h2);
+    inn.add(f1, f2, body); inn.scale.setScalar(.62); g.add(inn); g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } }); g.scale.setScalar(1.42);
+    g.userData = { f1, f2, body, hd, h1, h2, a1, a2, ph: n, blink: Math.random() * 4, eyes }; f1.position.set(-.17, .11, 0); f2.position.set(.17, .11, 0); return g;
+  }
+  // A boardwalk along the open side of the shop. Trees, bikes and shelves that would stand in the way are taken out.
+  function porch(root, w) {
+    const X = L.seats[0][0] - .62, z0 = L.src.city ? 3 : Math.max(0, (L.src.up || 0) - .4), z1 = L.H + 7;
+    if (!L.src.city) {
+      const b = new T.Box3(); root.updateMatrixWorld(true); [...root.children].forEach(o => { b.setFromObject(o); if (b.isEmpty() || b.max.x - b.min.x > 5 || b.max.z - b.min.z > 5) return; if (b.max.x > X + .15 && b.min.x < X + 3.1 && b.max.z > z0 && b.min.z < z1 && b.max.y > -.5 && b.min.x > X - .3) root.remove(o); });
+      for (let z = z0, i = 0; z < z1; z += .5, i++) root.add(box(2.7, .3, .49, i % 2 ? '#f0c48a' : '#e8b676', X + 1.4, -.3, z + .25, .03));
+      for (let z = z0 + .3; z < z1; z += 2.4) root.add(cyl(.05, .05, .62, '#ffffff', X + 2.68, 0, z, 8), ball(.08, '#ff8fa8', X + 2.68, .66, z)); root.add(box(.05, .05, z1 - z0, '#ffffff', X + 2.68, .42, (z0 + z1) / 2, .02));
+    }
+    L.seats.forEach(([x, z], i) => root.add(cyl(.46, .46, .03, L.job.id === 'fix' ? '#ffe28a' : Sim.PLACES[i + 1].c, x, L.src.city ? -.05 : 0, z, 24), cyl(.36, .36, .035, '#fffaf0', x, L.src.city ? -.05 : 0, z, 24)));
+    if (base.dark) L.seats.forEach(([x, z], i) => { if (i % 2) return; const l = new T.PointLight('#ffc877', 9, 5, 1.5); l.position.set(x + .4, 2, z + .6); scene.add(l); lamps[8 + i] = l; });
+  }
+  // One customer per open order: walks in, waits (happier or crosser with the time left), then leaves with the goods or in a huff.
+  const guests = new Map();
+  function callers(st, dt, now, fresh) {
+    if (!L.seats) return; const got = Math.max(0, st.d - (callers.d ?? st.d)); callers.d = st.d; let paid = got;
+    for (const o of st.o) {
+      const s = L.seats[o[4] - 1]; if (!s) continue; let e = guests.get(o[0]); const vip = !!o[5];
+      if (!e || e.vip !== vip && !e.gone) { const g = guest(o[0] * 5 % GUESTS.length, vip); if (e) scene.remove(e.g); else e = { id: o[0], s, x: s[0] + 1.05, y: L.H + 4.5, r: Math.PI, gone: 0, hop: 0 }; e.g = g; e.vip = vip; if (!guests.has(o[0]) && o[2] / o[3] < .88) { e.x = s[0]; e.y = s[1]; } scene.add(g); guests.set(o[0], e); }
+      e.need = o[1]; e.k = o[2] / o[3];
+    }
+    const open = new Set(st.o.map(o => o[0]));
+    for (const [id, e] of guests) {
+      const u = e.g.userData, [sx, sy] = e.s, lane = sx + 1.05;
+      if (!open.has(id) && !e.gone) { e.gone = paid > 0 && (paid--, true) ? 1 : 2; e.hop = e.gone === 1 ? .9 : .5; if (e.gone === 1) burst(e.x, 1.6, e.y, ['#ff6f91', '#ffd84d', '#ffffff'], 14, 2.6); }
+      e.hop = Math.max(0, e.hop - dt); let tx = sx, ty = sy; const v = (e.gone === 2 ? 5.2 : 4.4) * dt;
+      if (e.gone) { if (e.hop > 0) { tx = e.x; ty = e.y; } else if (e.x < lane - .05 && Math.abs(e.y - sy) < .1) tx = lane; else { tx = lane; ty = L.H + 6; } } else if (Math.abs(e.y - sy) > .05) { tx = lane; }
+      const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy), move = d > .03; if (move) { const q = Math.min(1, v / d); e.x += dx * q; e.y += dy * q; }
+      e.here = !e.gone && !move; if (e.gone && e.y > L.H + 5.5) { scene.remove(e.g); guests.delete(id); continue; }
+      let a = (move ? Math.atan2(dx, dy) : -Math.PI / 2 + .7) - e.r; a = Math.atan2(Math.sin(a), Math.cos(a)); e.r += a * Math.min(1, dt * 11);
+      const cross = e.gone === 2 || e.here && e.k < .22, bored = e.here && e.k < .5, up = L.src.city ? -.05 : 0; e.g.position.set(e.x + (cross && e.here ? Math.sin(now * 34) * .02 : 0), up + (e.gone === 1 && e.hop > 0 ? Math.abs(Math.sin(e.hop * 7)) * .4 : 0), e.y); e.g.rotation.y = e.r;
+      u.ph += dt * (move ? 14 : 3); u.blink -= dt; if (u.blink < 0) u.blink = 2 + Math.random() * 3;
+      if (fresh) {
+        const w = move ? 1 : 0, s = Math.sin(u.ph), tap = bored ? Math.max(0, Math.sin(now * (cross ? 17 : 9))) * .5 : 0;
+        u.f1.position.set(-.17, .11 + Math.max(0, s) * .15 * w, s * .22 * w); u.f2.position.set(.17, .11 + Math.max(0, -s) * .15 * w, -s * .22 * w); u.f1.rotation.x = -s * .35 * w; u.f2.rotation.x = s * .35 * w - tap;
+        u.body.position.y = w ? Math.abs(s) * .08 : s * .015; u.body.rotation.set(w * .12, 0, w ? s * .06 : Math.sin(now * 2 + id) * .03); u.hd.rotation.set(cross ? -.12 : -.3, cross ? Math.sin(now * 6) * .22 : bored ? Math.sin(now * 1.3 + id) * .4 : 0, Math.sin(now * 2.2 + id) * .07); u.eyes.visible = u.blink > .1;
+        if (e.gone === 1) reach(u, -.27, .55, .6, .27, .55, .6); else if (cross) reach(u, -.36, .95, .2, .36, .95, .2); else reach(u, -.54, .36, .14 - s * .25 * w, .54, .36, .14 + s * .25 * w);
+      }
+      if (e.gone === 1 && !e.need.includes(',') && !/^[tep]/.test(e.need)) put('gt' + id, e.need, e.x + Math.sin(e.r) * .66, .46 + e.g.position.y, e.y + Math.cos(e.r) * .66, 1, e.r);
+      if (cross && Math.random() < dt * 5) burst(e.x, 1.9, e.y, ['#e8574a', '#8d8468'], 1, .8);
+    }
+  }
+
   // Keep a pool of live objects keyed by where they are; rebuild only on change.
   let stamp = 0, zone = null;
   function put(key, code, x, y, z, s = 1, ry = 0) {
@@ -650,6 +714,7 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
     (st.i || []).forEach(g => { put('gift' + g[0], 'B0', g[1], .06 + Math.abs(Math.sin(now * 3 + g[0])) * .14, g[2], 1.05, Math.sin(now * 2 + g[0]) * .4); if (Math.random() < dt * 3) burst(g[1], .6, g[2], ['#ffd84d', '#ffffff'], 1, 1); });
     (st.tr || []).forEach(b => put('peel' + b[0], 'peel' + (b[3] ? 1 : 0), b[1], .02, b[2], 1.15, b[0]));
     if (st.c) { const s = L.st[st.c[0]], k = Math.min(1, st.c[1] / .8); put('crow', 'crow', s.x + .5 - (1 - k) * 6, .5 + (1 - k) * 4 + Math.abs(Math.sin(now * 9)) * .06, s.y + .95, 1.35, Math.PI * .9 + Math.sin(now * 5) * .2); }
+    callers(st, dt, now, fresh);
     for (let i = who.length; i < people.length; i++) if (people[i]) { scene.remove(people[i].g); people[i] = null; }
     who.forEach((p, i) => {
       if (!p) { if (people[i]) { scene.remove(people[i].g); people[i] = null; } return; }
@@ -687,12 +752,12 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
     const ease = 1 - Math.exp(-7 * dt);
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
     if (w !== W || h !== H) { W = w; H = h; ren.setSize(w, h, false); }
-    const rw = w - r.l - r.r, rh = h - r.t - r.b, zs = L.src.zones, zi = zs ? me.length ? me.map(p => zs.findIndex(q => p.x < q[1] + 1)) : [0] : [], one = zs && zi.every(v => v === zi[0]) ? zs[zi[0]] : [0, L.W], full = one[1] - one[0], mid = (one[0] + one[1]) / 2;
+    const rw = w - r.l - r.r, rh = h - r.t - r.b, zs = L.src.zones, zi = zs ? me.length ? me.map(p => zs.findIndex(q => p.x < q[1] + 1)) : [0] : [], one0 = zs && zi.every(v => v === zi[0]) ? zs[zi[0]] : [0, L.W], one = L.seats && !L.src.city && one0[1] >= L.W ? [one0[0], one0[1] + 2.5] : one0, full = one[1] - one[0], mid = (one[0] + one[1]) / 2;
     const zz = me.map(p => p.y), sh = L.src.spanH && zz.length ? Math.min(L.H, Math.max(L.src.spanH, Math.max(...zz) - Math.min(...zz) + 6)) : L.H; let cz = L.H / 2;
     if (sh < L.H) { const lim = (L.H - sh) / 2, inn = me.every(p => p.x < 12); cz = Math.max(cz - lim, Math.min(cz + lim, inn ? 7.6 : (Math.max(...zz) + Math.min(...zz)) / 2)); followZ = followZ === null ? cz : followZ + (cz - followZ) * ease; cz = followZ; } else followZ = null;
     const xs = me.map(p => p.x), wide = xs.length ? Math.max(...xs) - Math.min(...xs) : 0, tall = rw / rh < 1.05 && xs.length; let span = L.src.span && xs.length ? Math.min(full, Math.max(L.src.span, wide + 7)) : full, cx = mid; if (tall) span = Math.min(span, Math.max(7.5, wide + 5, sh * rw / rh * .9));
     if (zs && zone !== null && zone !== one[0] + ',' + one[1]) { follow = null; canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 260); } zone = one[0] + ',' + one[1];
-    if (span < full && xs.length) { const lim = (full - span) / 2; cx = Math.max(mid - lim, Math.min(mid + lim, (Math.max(...xs) + Math.min(...xs)) / 2)); follow = follow === null ? cx : follow + (cx - follow) * ease; cx = follow; } else follow = null;
+    if (span < full && xs.length) { const lim = (full - span) / 2, at = (Math.max(...xs) + Math.min(...xs)) / 2, queue = L.seats ? Math.max(0, Math.min(2.2, (at - L.seats[0][0] + 7) * .6)) : 0; cx = Math.max(mid - lim, Math.min(mid + lim, at + queue)); follow = follow === null ? cx : follow + (cx - follow) * ease; cx = follow; } else follow = null;
     cam.aspect = w / h; cam.setViewOffset(w, h, -(r.l - r.r) / 2, -(r.t - r.b) / 2, w, h);
     const aim = dd => { cam.position.set(cx, dd * .76, cz + dd * .65); cam.lookAt(cx, 0, cz + .15); cam.updateMatrixWorld(); };
     const top = L.src.up ? 1.15 : 0; let lo = 6, hi = 90; const kx = rw / w, ky = rh / h; cam.clearViewOffset(); cam.updateProjectionMatrix();
@@ -712,5 +777,6 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
     const b = new T.Box3().setFromObject(o), s = b.getBoundingSphere(new T.Sphere()), d = s.radius / Math.sin(.21) * .92; ic.position.set(s.center.x, s.center.y + d * (code === 'who' ? .2 : .55), s.center.z + d * .85); ic.lookAt(s.center); ir.render(is, ic); is.remove(o);
     return icons[k] = ir.domElement.toDataURL();
   }
-  return { get world() { return world; }, init, load, draw, project, burst, icon, LOOKS, COLORS: COLORS.map(clay), DOCK, get L() { return L; }, get wall() { return PAL[L.job.id].wall; }, get info() { return ren.info.render; } };
+  const clear = () => { guests.forEach(e => scene.remove(e.g)); guests.clear(); callers.d = 0; };   // a new shift starts with an empty queue
+  return { clear, get guests() { return guests; }, get world() { return world; }, init, load, draw, project, burst, icon, LOOKS, COLORS: COLORS.map(clay), DOCK, get L() { return L; }, get wall() { return PAL[L.job.id].wall; }, get info() { return ren.info.render; } };
 })();

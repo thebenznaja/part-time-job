@@ -32,7 +32,7 @@ const Guide = (() => {
     const park = (txt = 'วางพักบนโต๊ะว่าง', step) => { const q = kind('table', q => !q.i.length); return q && far(q) < 60 ? go(q, txt, step, h) : { s: -1, x: p.x, y: p.y, txt: 'วางลงพื้นก่อน', step, ic: h, act: 'g', drop: 1, o: 0 }; };
     const trash = (txt = 'ทิ้งลงถังขยะ') => go(kind('bin'), txt, 0, h), wait = (txt, step, q, ic) => ({ s: q ? q.s.n : -1, x: q ? q.s.x + q.s.w / 2 : p.x, y: q ? q.s.y + q.s.h / 2 : p.y, txt, step, ic, act: '', o: orders[0] ? orders[0][0] : 0 });
     // where an order goes: any counter in a shop, one address in the city
-    const at = o => S0.PLACES[o[4]] && L.src.city ? S0.PLACES[o[4]].name : '', give = (o, txt, step) => go(kind('out', q => !q.s.a || +q.s.a === o[4]), at(o) ? 'ขี่ไปส่งที่' + at(o) : txt, step, h, 'g', o);
+    const at = o => S0.PLACES[o[4]] && L.src.city ? S0.PLACES[o[4]].name : '', give = (o, txt, step) => go(kind('out', q => !q.s.a || +q.s.a === o[4]), L.seats ? 'ส่งให้ลูกค้าคนที่ ' + o[4] : at(o) ? 'ขี่ไปส่งที่' + at(o) : txt, step, h, 'g', o);
     const all = [...Q.flatMap(q => q.i), ...st.f.map(f => f[3]), ...st.h].filter(Boolean), busy = kind('work', q => q.i.length && S0.process(L.job, q.s, q.i[0]));
 
     if (job === 'wash') {
@@ -65,7 +65,7 @@ const Guide = (() => {
       const needs = orders.map(o => [o, o[1].slice(1, -1), o[1].slice(-1)]), zs = all.filter(c => c[0] === 'Z'), open = needs.filter(n => { const i = zs.indexOf(n[0][1]); if (i >= 0) { zs.splice(i, 1); return false; } return true; });
       const dest = c => open.find(n => n[1] === c.slice(1));
       if (h) {
-        if (h[0] === 'Z') { const o = needs.find(n => n[0][1] === h); if (!o) return trash('ไม่มีใครสั่งกล่องนี้แล้ว ทิ้งได้'); const up = S0.dockOpen(+o[2], t, L); return { ...go(kind('dock', q => q.s.a === o[2]), L.src.homes ? 'ขี่ไปส่งที่' + S0.PLACES[o[2]].name : up ? 'ส่งขึ้นรถสี' + TR[o[2]] : 'รอประตูรถสี' + TR[o[2]] + 'เปิด', 3, h, 'g', o[0]), hold: !up }; }
+        if (h[0] === 'Z') { const o = needs.find(n => n[0][1] === h); if (!o) return trash('ไม่มีใครสั่งกล่องนี้แล้ว ทิ้งได้'); if (L.seats) return give(o[0], '', 3); const up = S0.dockOpen(+o[2], t, L); return { ...go(kind('dock', q => q.s.a === o[2]), L.src.homes ? 'ขี่ไปส่งที่' + S0.PLACES[o[2]].name : up ? 'ส่งขึ้นรถสี' + TR[o[2]] : 'รอประตูรถสี' + TR[o[2]] + 'เปิด', 3, h, 'g', o[0]), hold: !up }; }
         if (h[0] === 'J') { const o = dest(h); if (!o) return trash('ไม่มีใครสั่งกล่องนี้แล้ว ทิ้งได้'); return go(kind('stamp', q => q.s.a === o[2] && !q.i.length), 'วางกล่องที่แท่นตราสี' + TR[o[2]], 2, h, 'g', o[0]) || park(); }
         if (h[0] === 'K') { const c = h.slice(1), o = open.find(n => without(n[1], c) !== null); if (!o) return needs.length ? trash('ของในกล่องไม่ตรงใบสั่ง ทิ้งได้') : park('วางกล่องพักไว้', 0); const r = without(o[1], c); return r ? go(src('g' + r[0]), 'ใส่' + GD[r[0]] + 'ลงกล่อง', 0, 'g' + r[0], 'g', o[0]) : go(kind('work', q => !q.i.length), 'วางกล่องที่เครื่องปิดเทป', 1, h, 'g', o[0]) || park(); }
         return trash('หยิบกล่องก่อน แล้วค่อยใส่ของ');

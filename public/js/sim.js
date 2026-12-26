@@ -115,7 +115,8 @@ const Sim = (() => {
   const MODES = [
     { id: 'coop', name: 'ช่วยกันทำกะ', desc: 'ทำเงินรวมให้ถึงเป้าใน 2:30 นาที', time: 150 },
     { id: 'team', name: 'แข่งทีม', desc: 'แดงเจอฟ้า ผลักกันได้ แย่งของได้ มีไอเทมก่อกวนและเครื่องเพิ่ม', time: 150 },
-    { id: 'ot', name: 'โอทีไม่รู้จบ', desc: 'ส่งงานเพื่อต่อเวลา พลาดแล้วเวลาหาย อยู่ให้นานที่สุด', time: 80 }
+    { id: 'ot', name: 'โอทีไม่รู้จบ', desc: 'ส่งงานเพื่อต่อเวลา พลาดแล้วเวลาหาย อยู่ให้นานที่สุด', time: 80 },
+    { id: 'walkin', name: 'ลูกค้ามารับที่ร้าน', desc: 'ลูกค้าเดินมายืนรอที่เคาน์เตอร์ ส่งให้ถูกคนก่อนหมดความอดทน', time: 150 }
   ];
   // One active skill per character (index = look), one-use items from gift boxes, permanent gear from the shop.
   const SKILLS = [
@@ -182,14 +183,29 @@ const Sim = (() => {
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const sorted = s => [...s].sort().join('');
 
+  // Pickup mode: customers wait outside the counter on the east side. Every waiting place is an 'out' station with its own number, on a plain counter, table or old
+  // pickup window, so no machine moves; delivery points elsewhere close. In the garage the numbers are the car bays and the owners only watch.
+  const PLAIN = '#TO', SEATS = 4;
+  function walkin(job, src) {
+    const c = src.city, X = c ? 11 : src.g[0].length - 1, y0 = c ? 3 : 0, y1 = c ? 11 : src.g.length - 1, fix = job.id === 'fix';
+    const g = src.g.map(r => [...(fix ? r : r.replace(job.id === 'ware' ? /[!@$&*+ABCO]/g : /[!@$&*+O]/g, (a, x) => x > 11 && c ? '%' : a === 'O' && x === X ? 'O' : '#'))]);
+    if (c) for (let y = y0; y <= y1; y++) if (g[y][X] === '.') g[y][X] = '#';                                      // nobody rides out: the customers come here
+    const rows = []; for (let y = Math.max(y0 + 1, src.up || 0); y < y1; y++) if (fix || PLAIN.includes(g[y][X]) && !'# ()[]%'.includes(g[y][X - 1])) rows.push(y);
+    let best = null, bs = -1; const n = Math.min(fix ? 3 : SEATS, rows.length);
+    for (let b = 0; b < 1 << rows.length; b++) { const a = rows.filter((_, i) => b >> i & 1); if (a.length !== n) continue; const v = a.reduce((v, y, i) => v + (g[y][X] === 'T' ? 0 : .4) + (i && y - a[i - 1] > 1 ? 1 : 0), 0); if (v > bs) { bs = v; best = a; } }
+    if (!fix) { best.forEach((y, i) => { g[y][X] = '!@$&'[i]; }); g.forEach(r => { if (r[X] === 'O') r[X] = '#'; }); }
+    return { ...src, g: g.map(r => r.join('')), seats: best.map(y => [X + 1.62, y + .5]), pat: 1, homes: 0 };
+  }
+
   const cache = {};
+  const variant = mode => mode === 1 ? 1 : mode === 3 ? 2 : 0;           // which version of a map a mode plays on: 1 = team match, 2 = pickup
   function level(j, m, sg, vs) {
     if (sg && STAGES[sg].rules.includes('wax')) { const k = j + '/' + m + 'w', L = level(j, m); return cache[k] ||= { ...L, src: { ...L.src, glide: 1 } }; }
-    const key = j + '/' + m + (vs ? 'v' : ''); if (cache[key]) return cache[key];
+    const key = j + '/' + m + (vs === 2 ? 'w' : vs ? 'v' : ''); if (cache[key]) return cache[key];
     const job = JOBS[j]; let src = job.maps[m];
-    if (vs) { const g = src.g.map(r => [...r]); for (const a of src.vs.split(' ')) { const [x, y, c] = a.split(','); g[y][x] = c; } src = { ...src, g: g.map(r => r.join('')) }; }
+    if (vs === 2) src = walkin(job, src); else if (vs) { const g = src.g.map(r => [...r]); for (const a of src.vs.split(' ')) { const [x, y, c] = a.split(','); g[y][x] = c; } src = { ...src, g: g.map(r => r.join('')) }; }
     const W = src.g[0].length, H = src.g.length;
-    const L = { job, src, W, H, tiles: [], st: [], at: [], pads: [], to: [], spawns: [] };
+    const L = { job, src, W, H, seats: src.seats || null, tiles: [], st: [], at: [], pads: [], to: [], spawns: [] };
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const ch = src.g[y][x]; let k = 'floor', b = null, s = -1;
       if (ch === ' ') k = 'void'; else if (ch === '~') k = 'slip';
@@ -356,7 +372,7 @@ const Sim = (() => {
   const isBowl = c => c[0] === 'U' || c[0] === 'S', BOWLS = [3, 3, 4, 5, 6];
 
   function create(j, m, mode, n, seed, sg = 0) {
-    const L = level(j, m, sg, mode === 1), R = Object.fromEntries((sg ? STAGES[sg].rules : []).map(a => [a, 1])), G = { R, j, m, mode, n, L, t: -3.5, left: R.short ? 125 : MODES[mode].time, sc: [0, 0], ord: [], fl: [], ev: [], es: 0, id: 1, next: .5, streak: 0, done: 0, miss: 0, over: 0, seed: seed || 1, P: [], q: null, qT: 14, qn: 0, gf: [], gT: 9, tr: [], B: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], cr: null, crT: L.src.crow || 0, v: null, vT: !sg || STAGES[sg].c && !isBoss(sg) ? 22 : 1e9, z: isBoss(sg) ? [[3, 3, 4, 5, 6][n], 0] : null, bT: 4 };
+    const L = level(j, m, sg, variant(mode)), R = Object.fromEntries((sg ? STAGES[sg].rules : []).map(a => [a, 1])), G = { R, j, m, mode, n, L, t: -3.5, left: R.short ? 125 : MODES[mode].time, sc: [0, 0], ord: [], fl: [], ev: [], es: 0, id: 1, next: .5, streak: 0, done: 0, miss: 0, over: 0, seed: seed || 1, P: [], q: null, qT: 14, qn: 0, gf: [], gT: 9, tr: [], B: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], cr: null, crT: L.src.crow || 0, v: null, vT: !sg || STAGES[sg].c && !isBoss(sg) ? 22 : 1e9, z: isBoss(sg) ? [[3, 3, 4, 5, 6][n], 0] : null, bT: 4 };
     G.S = L.st.map(s => ({ s, i: s.a === 'can' ? ['c3'] : [], ph: 0, p: 0, o: 0, w: 1 }));
     const rack = G.S.find(q => q.s.k === 'rack'); if (rack) { G.bowls = BOWLS[n] + (mode === 1 ? 1 : 0); rack.i = Array(G.bowls).fill('U1'); G.back = []; }
     return G;
@@ -383,7 +399,8 @@ const Sim = (() => {
       need = c.slice(0, 1 + (rnd(G) < .55) + (rnd(G) < hard * .6)).join();
     }
     const tot = Math.round(((id === 'fix' ? 70 : 78) + (G.n === 1 ? 24 : 8) - hard * 14) * (G.R.hurry ? .75 : 1) * (G.L.src.pat || 1));
-    return { id: G.id++, need, rem: tot, tot, v: G.L.src.city && !G.L.src.homes ? 1 + Math.floor(rnd(G) * 6) : 0 };   // v: car bay, or address in the city
+    const free = G.L.seats && G.L.seats.map((_, i) => i + 1).filter(i => !G.ord.some(o => o.v === i));
+    return { id: G.id++, need, rem: tot, tot, v: free ? pick(G, free) || 0 : G.L.src.city && !G.L.src.homes ? 1 + Math.floor(rnd(G) * 6) : 0 };   // v: car bay, or address in the city
   }
   const worth = need => need[0] === 'S' ? 40 : need[0] === 'E' ? need[2] === '0' ? 26 : 34 : need[0] === 'n' ? need[2] === '0' ? 28 : 36 : need.includes(',') || /^[tep]/.test(need) ? 16 + 12 * need.split(',').length : 18 + 10 * need.replace(/[^a-d]/g, '').length;
   const crew = (G, p) => G.B[G.mode === 1 ? p.team : 0];         // timers: [fast work, fast feet, patience frozen, double pay, stuck in glue]
@@ -534,7 +551,7 @@ const Sim = (() => {
     if (q) q.i = ['c0']; else { const b = G.L.spawns[0]; G.fl.push({ id: G.id++, x: b[0], y: b[1], c: 'c0' }); }
   }
 
-  function gift(G) { const a = G.L.tiles.map((t, i) => t.k === 'floor' ? [i % G.L.W + .5, (i / G.L.W | 0) + .5] : 0).filter(Boolean), [x, y] = pick(G, a); G.gf.push({ id: G.id++, x, y, k: loot(G), r: 24 }); ev(G, 'gift', x, y); }
+  function gift(G) { const a = G.L.tiles.map((t, i) => t.k === 'floor' && !(G.L.seats && G.L.src.city && i % G.L.W > 11) ? [i % G.L.W + .5, (i / G.L.W | 0) + .5] : 0).filter(Boolean), [x, y] = pick(G, a); G.gf.push({ id: G.id++, x, y, k: loot(G), r: 24 }); ev(G, 'gift', x, y); }
   // players: [{x,y,dx,dy,w,g,t,z,k,u,lk,gr,s}] by slot; g/t/k/u are press counters, s counts dashes, z = fell off
   function step(G, dt, players) {
     G.t += dt;
@@ -653,12 +670,13 @@ const Sim = (() => {
     if (G.z && G.z[1] < G.z[0] && !G.ord.some(o => o.vip) && (G.bT -= dt) <= 0) { const o = [...G.ord].sort((a, b) => b.rem - a.rem)[0]; if (o) { o.vip = 2; o.rem = o.tot; G.bT = 3; ev(G, 'boss', G.L.W / 2, 1); } }
     // orders
     if (G.L.job.id !== 'fix' && ((G.next -= dt) <= 0 || !G.ord.length && G.next > 2 && (G.next = 2, false))) {
-      if (G.ord.length < 5) { G.ord.push(newOrder(G)); ev(G, 'order', 0, 0); }
-      G.next = G.L.job.iv * (G.R.rush ? .72 : 1) * rate(G.n) * (1 - Math.min(.25, G.done * .02)) * (G.done + G.ord.length < 2 ? .4 : 1);
+      const full = G.L.seats && G.ord.length >= G.L.seats.length;            // no counter free: the next customer comes as soon as one is
+      if (!full && G.ord.length < 5) { G.ord.push(newOrder(G)); ev(G, 'order', 0, 0); }
+      G.next = G.L.job.iv * (G.R.rush ? .72 : 1) * rate(G.n) * (1 - Math.min(.25, G.done * .02)) * (G.done + G.ord.length < 2 ? .4 : 1); if (full) G.next = 1.2;
     }
     for (const o of [...G.ord]) if ((o.rem -= G.B[0][2] > 0 || G.B[1][2] > 0 ? 0 : dt) <= 0) {
-      G.ord = G.ord.filter(a => a !== o); G.miss++; G.streak = 0; ev(G, 'miss', G.L.W / 2, 1); if (o.vip === 2 && G.z) { G.z[1] = Math.max(0, G.z[1] - 1); ev(G, 'bossno', G.L.W / 2, 1); }
-      if (G.mode === 0) G.sc[0] = Math.max(0, G.sc[0] - (G.R.strict ? 25 : 10)); if (G.mode === 2) G.left = Math.max(1, G.left - 8);
+      G.ord = G.ord.filter(a => a !== o); G.miss++; G.streak = 0; ev(G, 'miss', ...G.L.seats?.[o.v - 1] || [G.L.W / 2, 1]); if (o.vip === 2 && G.z) { G.z[1] = Math.max(0, G.z[1] - 1); ev(G, 'bossno', G.L.W / 2, 1); }
+      if (G.mode === 0 || G.mode === 3) G.sc[0] = Math.max(0, G.sc[0] - (G.R.strict ? 25 : 10)); if (G.mode === 2) G.left = Math.max(1, G.left - 8);
       const q = G.S.find(a => a.o === o.id); if (q) { q.o = 0; q.i = []; q.p = 0; q.w = 2; }
     }
   }
@@ -679,6 +697,6 @@ const Sim = (() => {
       c: G.cr ? [G.cr.n, r2(G.cr.t)] : 0
     };
   }
-  return { PLACES, AUTO, EVENTS, isBoss, boss, HATS, RIDES, daily, JOBS, MODES, STAGES, RULES, CHAPTERS, levelOf, rankOf, SKILLS, ITEMS, GEAR, gearOf, level, move, newBody, jolt, STUN, target, floorNear, create, step, snapshot, targets, mover, height, conn, car, trainNear, riding: onBike, dockOpen, process, combine, worth, HOLD };
+  return { variant, PLACES, AUTO, EVENTS, isBoss, boss, HATS, RIDES, daily, JOBS, MODES, STAGES, RULES, CHAPTERS, levelOf, rankOf, SKILLS, ITEMS, GEAR, gearOf, level, move, newBody, jolt, STUN, target, floorNear, create, step, snapshot, targets, mover, height, conn, car, trainNear, riding: onBike, dockOpen, process, combine, worth, HOLD };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;
