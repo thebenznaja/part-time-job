@@ -681,16 +681,16 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
     fit(rect, who.filter(p => p && p.loc), dt); if (L.src.tilt) cam.rotateZ(Math.sin(t * .8) * .022);
     ren.render(scene, cam);
   }
-  // Frame the whole map inside rect (space left by the interface); tall phones follow the player.
+  // Frame the map inside rect (space left by the interface). On phones (r.near = tiles to show across) it moves in close and follows the player instead.
   const v3 = new T.Vector3(); let W = 0, H = 0, follow = null, followZ = null;
   function fit(r, me, dt) {
     const ease = 1 - Math.exp(-7 * dt);
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
     if (w !== W || h !== H) { W = w; H = h; ren.setSize(w, h, false); }
     const rw = w - r.l - r.r, rh = h - r.t - r.b, zs = L.src.zones, zi = zs ? me.length ? me.map(p => zs.findIndex(q => p.x < q[1] + 1)) : [0] : [], one = zs && zi.every(v => v === zi[0]) ? zs[zi[0]] : [0, L.W], full = one[1] - one[0], mid = (one[0] + one[1]) / 2;
-    const zz = me.map(p => p.y), sh = L.src.spanH && zz.length ? Math.min(L.H, Math.max(L.src.spanH, Math.max(...zz) - Math.min(...zz) + 6)) : L.H; let cz = L.H / 2;
-    if (sh < L.H) { const lim = (L.H - sh) / 2, inn = me.every(p => p.x < 12); cz = Math.max(cz - lim, Math.min(cz + lim, inn ? 7.6 : (Math.max(...zz) + Math.min(...zz)) / 2)); followZ = followZ === null ? cz : followZ + (cz - followZ) * ease; cz = followZ; } else followZ = null;
-    const xs = me.map(p => p.x), wide = xs.length ? Math.max(...xs) - Math.min(...xs) : 0, tall = rw / rh < 1.05 && xs.length; let span = L.src.span && xs.length ? Math.min(full, Math.max(L.src.span, wide + 7)) : full, cx = mid; if (tall) span = Math.min(span, Math.max(7.5, wide + 5, sh * rw / rh * .9));
+    const zz = me.map(p => p.y), near = me.length ? r.near : 0, sh = near ? Math.min(L.H, Math.max(5.5, rh / (rw / near) * 1.32)) : L.src.spanH && zz.length ? Math.min(L.H, Math.max(L.src.spanH, Math.max(...zz) - Math.min(...zz) + 6)) : L.H; let cz = L.H / 2;
+    if (sh < L.H) { const lim = (L.H - sh) / 2 + (near && L.src.city ? 3 : 0), inn = !near && me.every(p => p.x < 12); cz = Math.max(cz - lim, Math.min(cz + lim, inn ? 7.6 : (Math.max(...zz) + Math.min(...zz)) / 2)); followZ = followZ === null ? cz : followZ + (cz - followZ) * ease; cz = followZ; } else followZ = null;
+    const xs = me.map(p => p.x), wide = xs.length ? Math.max(...xs) - Math.min(...xs) : 0, tall = rw / rh < 1.05 && xs.length; let span = L.src.span && xs.length ? Math.min(full, Math.max(L.src.span, wide + 7)) : full, cx = mid; if (near) span = Math.min(full, Math.max(near, wide + 5)); else if (tall) span = Math.min(span, Math.max(7.5, wide + 5, sh * rw / rh * .9));
     if (zs && zone !== null && zone !== one[0] + ',' + one[1]) { follow = null; canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 260); } zone = one[0] + ',' + one[1];
     if (span < full && xs.length) { const lim = (full - span) / 2; cx = Math.max(mid - lim, Math.min(mid + lim, (Math.max(...xs) + Math.min(...xs)) / 2)); follow = follow === null ? cx : follow + (cx - follow) * ease; cx = follow; } else follow = null;
     cam.aspect = w / h; cam.setViewOffset(w, h, -(r.l - r.r) / 2, -(r.t - r.b) / 2, w, h);
