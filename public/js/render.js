@@ -698,9 +698,14 @@ const eyes = G([-1, 1].map(d => [ball(.085, DARK, d * .185, .05, .405, 1.35, 1, 
     const top = L.src.up ? 1.15 : 0; let lo = 6, hi = 90; const kx = rw / w, ky = rh / h; cam.clearViewOffset(); cam.updateProjectionMatrix();
     for (let i = 0; i < 14; i++) { const d = (lo + hi) / 2; aim(d); let ok = true; for (const [x, y, z] of [[-1, 0, cz + sh / 2], [1, 0, cz + sh / 2], [-1, 1 + top, cz - sh / 2], [1, 1 + top, cz - sh / 2]]) { v3.set(cx + x * span / 2, y, z).project(cam); if (Math.abs(v3.x) > kx || Math.abs(v3.y) > ky) ok = false; } if (ok) hi = d; else lo = d; }
     if (L.src.city) { const a = Math.round(cx), b = Math.round(cz); sun.position.set(a - 6, 16, b + 7); sun.target.position.set(a, 0, b); }
-    scene.fog.near = hi * 1.3; scene.fog.far = hi * 3;
+    // r.zoom scales the distance that fits the map: above 1 is further away. Closer than the fit, the view slides towards the players, never past the framed area.
+    zoom += ((r.zoom || 1) - zoom) * ease;
+    const zw = Math.min(1, me.length ? Math.max(zoom, (wide + 5) / span, (Math.max(...zz) - Math.min(...zz) + 5) / sh) : 1), slide = (c, vs, size) => { const lim = size / 2 * (1 - zw); return vs.length ? Math.max(-lim, Math.min(lim, (Math.max(...vs) + Math.min(...vs)) / 2 - c)) : 0; };
+    panX += (slide(cx, xs, span) - panX) * ease; panZ += (slide(cz, zz, sh) - panZ) * ease; cx += panX; cz += panZ;
+    scene.fog.near = hi * Math.max(1, zoom) * 1.3; scene.fog.far = hi * Math.max(1, zoom) * 3; hi *= Math.max(zoom, zw);
     aim(hi); cam.setViewOffset(w, h, -(r.l - r.r) / 2, -(r.t - r.b) / 2, w, h);
   }
+  let zoom = 1, panX = 0, panZ = 0;   // eased towards the zoom the player asked for
   const project = (x, y, z, h) => { v3.set(x, y + (h ?? Sim.height(L, x, z)), z).project(cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; };
 
   // Small pictures of items and characters for the interface.
