@@ -1,12 +1,12 @@
 // Static files + a tiny relay. The game itself runs in the room host's browser.
 const http = require('http'), fs = require('fs'), path = require('path'), { WebSocketServer } = require('ws');
 const ROOT = path.join(__dirname, 'public'), PORT = process.env.PORT || 3000;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.txt': 'text/plain' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.txt': 'text/plain', '.webp': 'image/webp', '.png': 'image/png' };
 const server = http.createServer((q, r) => {
   let p; try { p = decodeURIComponent(q.url.split('?')[0]); } catch { r.writeHead(400).end(); return; }
   const f = path.join(ROOT, p === '/' ? 'index.html' : p);
   if (!f.startsWith(ROOT + path.sep)) { r.writeHead(403).end(); return; }
-  fs.readFile(f, (e, b) => { if (e) { r.writeHead(404).end('not found'); return; } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache' }).end(b); });
+  fs.readFile(f, (e, b) => { if (e) { r.writeHead(404).end('not found'); return; } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': /\.(webp|png)$/.test(f) ? 'public, max-age=86400' : 'no-cache' }).end(b); });
 });
 const wss = new WebSocketServer({ server, maxPayload: 8192 }), rooms = new Map(); let next = 1;   // ids start with 'u': 'p2' already means the second player on one keyboard
 const tell = (w, m) => w.readyState === 1 && w.send(typeof m === 'string' ? m : JSON.stringify(m));
