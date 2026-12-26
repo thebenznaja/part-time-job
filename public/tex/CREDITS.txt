@@ -1,0 +1,16 @@
+Images in this folder are made from Poly Haven assets, released under CC0 (public domain).
+https://polyhaven.com/license
+
+speck: Terrazzo Tiles by Amal Kumar - https://polyhaven.com/a/terrazzo_tiles
+tile: Long White Tiles by Jenelle van Heerden, Sergej Majboroda - https://polyhaven.com/a/long_white_tiles
+oak: Oak Veneer 01 by Jenelle van Heerden - https://polyhaven.com/a/oak_veneer_01
+plank: Wood Planks by Amal Kumar - https://polyhaven.com/a/wood_planks
+floor: Laminate Floor 02 by Dario Barresi, Charlotte Baglioni - https://polyhaven.com/a/laminate_floor_02
+stone: Concrete Floor Worn 001 by Dimitrios Savva, Rico Cilliers - https://polyhaven.com/a/concrete_floor_worn_001
+brick: Red Brick by Rob Tuytel - https://polyhaven.com/a/red_brick
+grass: Leafy Grass by Charlotte Baglioni - https://polyhaven.com/a/leafy_grass
+pave: Hexagonal Concrete Paving by Stephan Seeliger - https://polyhaven.com/a/hexagonal_concrete_paving
+road: Asphalt 04 by Jenelle van Heerden, Sergej Majboroda - https://polyhaven.com/a/asphalt_04
+plaster: Patterned Clay Plaster by Amal Kumar - https://polyhaven.com/a/patterned_clay_plaster
+roof: Clay Roof Tiles 02 by Amal Kumar - https://polyhaven.com/a/clay_roof_tiles_02
+day: Kloofendal 48d Partly Cloudy (Pure Sky) by Greg Zaal, Jarod Guest - https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
