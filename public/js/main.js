@@ -171,6 +171,12 @@ if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch')
   s.onpointerup = s.onpointercancel = e => { if (e.pointerId !== id) return; id = null; touch.x = touch.y = 0; k.style.cssText = ''; };
   document.querySelectorAll('#btns button').forEach(b => { const a = b.dataset.b; b.onpointerdown = e => { e.preventDefault(); if (a === 'w') touch.w = 1; else press[0][a] = 1; }; b.onpointerup = b.onpointercancel = b.onpointerleave = () => { if (a === 'w') touch.w = 0; }; }); }
 addEventListener('contextmenu', e => { if (screen === 'play') e.preventDefault(); });
+// Mouse wheel zoom. Until the player picks a level, big computer screens start a little further back than the tightest fit.
+let zoom = num(store.get('zoom', 0)); const ZOOM = [.5, 1.7], zoomOf = () => zoom || (document.body.classList.contains('touch') ? 1 : Math.max(1, Math.min(1.25, innerHeight / 800)));
+addEventListener('wheel', e => {
+  if (screen !== 'play' || e.ctrlKey || !e.deltaY) return; const d = e.deltaY * (e.deltaMode ? 33 : 1);
+  zoom = Math.max(ZOOM[0], Math.min(ZOOM[1], zoomOf() * Math.exp(Math.max(-120, Math.min(120, d)) * .0011))); store.set('zoom', zoom);
+}, { passive: true });
 function read(b) {
   const solo = bodies.length < 2, A = b.dev === 0, w = A && keys.KeyW || (solo || !A) && keys.ArrowUp, s = A && keys.KeyS || (solo || !A) && keys.ArrowDown, a = A && keys.KeyA || (solo || !A) && keys.ArrowLeft, d = A && keys.KeyD || (solo || !A) && keys.ArrowRight;
   let x = (d ? 1 : 0) - (a ? 1 : 0), y = (s ? 1 : 0) - (w ? 1 : 0), wk = A && keys.KeyE || (solo || !A) && keys.Slash; if (A && !x && !y) { x = touch.x; y = touch.y; } if (A && touch.w) wk = 1;
@@ -383,7 +389,7 @@ function play(dt) {
   const who = lob.slots.map((id, s) => { const b = mine[s] || remote[s], f = id && info(id); return b && f ? { x: b.x, y: b.y, dx: b.dx, dy: b.dy, look: f.lk, color: f.co, hat: num(f.ht), ride: num(f.rd), nm: f.nm, h: CK(snap?.h[s]), z: mine[s] ? b.dead : b.z, moving: b.mv, working: b.w && !b.mv, aura: aura(s), me: s === bodies[0]?.slot, loc: !!mine[s] && !mine[s].m, em: b.em, fly: b.fly, b } : null; });
   for (const c of L.src.cars || []) if (c.train) { const nr = clock > 0 && Sim.trainNear(c, clock); if (nr && (play.bell = (play.bell || 0) - dt) <= 0) { play.bell = .55; if (bodies.some(b => b.x > 12)) Snd.play('bell'); } if (!nr) play.bell = 0; }
   if (chief) who.push({ ...chief, look: 0, color: 4, hat: 9, ride: 0, nm: 'บอส', h: '', z: 0, moving: clock > 0, big: 1 });
-  if (snap) { events(); hud(); noteTick(dt); if ((advAt -= dt) <= 0 && clock > 0) { advAt = .12; if (learn) teach(); else quests(); } kits(); const h = bodies[0] && clock > 0 ? guideOn || learn ? '' : hint(bodies[0], CK(snap.h[bodies[0].slot])) : clock < 0 && !document.body.classList.contains('touch') ? bodies.length > 1 ? 'ซ้าย: WASD, Space หยิบ, E ทำงาน, Q โยน, Shift พุ่ง/ผลัก, F สกิล, R ของ   |   ขวา: ลูกศร, Enter, /, จุด, Shift ขวา, จุลภาค สกิล, M ของ' : 'WASD เดิน · Space หยิบ/วาง · E ทำงาน · Q โยน · Shift พุ่ง/ผลัก · F สกิล · R ใช้ของ' : ''; if ($('hint').textContent !== h) $('hint').textContent = h; Snd.music(lob.job, snap.l < 25 ? 1.25 : 1); if (snap.x) { if (host && room) { room.set({ st: { ...snap, g: lob.gid } }); lob = { ...lob, ph: 'end' }; syncLobby(); } finish(); } }
+  if (snap) { events(); hud(); noteTick(dt); if ((advAt -= dt) <= 0 && clock > 0) { advAt = .12; if (learn) teach(); else quests(); } kits(); const h = bodies[0] && clock > 0 ? guideOn || learn ? '' : hint(bodies[0], CK(snap.h[bodies[0].slot])) : clock < 0 && !document.body.classList.contains('touch') ? bodies.length > 1 ? 'ซ้าย: WASD, Space หยิบ, E ทำงาน, Q โยน, Shift พุ่ง/ผลัก, F สกิล, R ของ   |   ขวา: ลูกศร, Enter, /, จุด, Shift ขวา, จุลภาค สกิล, M ของ   |   ลูกกลิ้งเมาส์ ซูม' : 'WASD เดิน · Space หยิบ/วาง · E ทำงาน · Q โยน · Shift พุ่ง/ผลัก · F สกิล · R ใช้ของ · ลูกกลิ้งเมาส์ ซูม' : ''; if ($('hint').textContent !== h) $('hint').textContent = h; Snd.music(lob.job, snap.l < 25 ? 1.25 : 1); if (snap.x) { if (host && room) { room.set({ st: { ...snap, g: lob.gid } }); lob = { ...lob, ph: 'end' }; syncLobby(); } finish(); } }
   return who;
 }
 const EMPTY = { s: [], f: [], o: [], e: [], h: [], sc: [0, 0], c: 0 };
@@ -420,7 +426,7 @@ function frame(ms) {
     if (screen === 'play') { who = play(dt); st = snap || EMPTY; t = clock; if (screen === 'end') st = snap; frame.who = who; }
     else if (screen === 'end') { who = frame.who || []; st = snap || EMPTY; t = clock; }
     else { if (screen === 'menu' && (demo.t += dt) > 9) demo(); who = idle(now); listOpen(); }
-    View.draw(st, who, t, dt, now, rect(), screen === 'play' && (guideOn || learn) ? adv : null); overlay(who, dt);
+    View.draw(st, who, t, dt, now, { ...rect(), zoom: screen === 'play' || screen === 'end' ? zoomOf() : 1 }, screen === 'play' && (guideOn || learn) ? adv : null); overlay(who, dt);
   } catch (e) { if (!frame.err) { frame.err = 1; console.error(e); } }
 }
 View.init($('gl')); paintMe(); Keep.start(saveNow, merge, board); muteIcon(); demo(); requestAnimationFrame(frame);
