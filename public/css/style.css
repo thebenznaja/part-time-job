@@ -146,3 +146,20 @@ body.touch #btns{grid-template-columns:repeat(3,62px);right:10px;bottom:14px;gap
 .ord.vip{background:#ffe08a;outline:3px solid #f0a81c}.ord p.gold{background:#8a4b00}
 #note{z-index:5}
 @media(max-width:820px) and (orientation:portrait){#evt{position:fixed;right:10px;top:60px;margin:0;box-shadow:0 3px 0 rgb(91 53 102/.25)}.ord p.gold{display:none}}
+/* Phones held sideways: very little height, so everything hugs the edges and the middle stays free. */
+@media(max-height:480px) and (orientation:landscape){
+  body.touch .tools{top:6px;right:8px;gap:5px}body.touch .tools button{width:34px;height:34px;min-width:0;min-height:0;padding:0;border-radius:12px}body.touch .tools svg{width:18px;height:18px}
+  body.touch #mute{display:block}
+  body.touch .clock{top:6px;right:166px;padding:3px 10px 5px;min-width:112px;gap:0 10px;border-radius:12px}body.touch #score{font-size:16px;line-height:1.35}body.touch #time{font-size:19px;line-height:1.2}body.touch #stars{height:4px}body.touch #stars u{height:8px}
+  body.touch #evt{position:absolute;top:calc(100% + 4px);right:0;margin:0;font-size:12px}
+  body.touch #orders{left:8px;top:6px;right:296px;gap:5px}body.touch .ord{padding:2px 5px 3px;border-radius:12px}body.touch .ord img{width:26px;height:26px}body.touch .ord div{height:27px}
+  body.touch #btns{right:8px;bottom:8px;grid-template-columns:62px 72px;gap:6px}
+  body.touch #btns .cell{height:42px;border-radius:15px;border-width:3px;margin:0}body.touch #btns button{height:50px;border-radius:17px;font-size:14px}body.touch #btns [data-b=g]{height:64px;border-radius:20px}
+  body.touch #stick i{left:70px;bottom:68px;width:104px;height:104px;margin:0 0 -52px -52px}body.touch #stick i::after{inset:28px}
+  body.touch #quests{left:140px;right:160px;bottom:5px;gap:6px}
+  body.touch .quest{flex:0 1 auto;min-width:200px;padding:2px 12px 5px 5px;border-width:3px;border-radius:15px;box-shadow:0 2px 0 rgb(91 53 102/.2)}body.touch .quest .do{font-size:14px;line-height:1.25;min-height:26px;gap:6px}body.touch .quest .do img{width:26px;height:26px;border-radius:8px}body.touch .quest ol{margin:2px 0 0 6px}body.touch .quest li{height:4px}
+  body.touch #bonus{flex:0 1 170px;padding:2px 9px 4px;border-width:3px;border-radius:15px;font-size:12px;line-height:1.25;box-shadow:0 2px 0 rgb(91 53 102/.2)}body.touch #bonus i{height:4px;margin-top:2px}
+  body.touch #note{top:auto;bottom:4px;transform:translate(-50%,120px);font-size:14px;padding:1px 14px 1px 6px;border-width:4px;border-radius:18px}body.touch #note.on{transform:translate(-50%,0)}body.touch #note img{width:30px;height:30px}
+  body.touch:has(#note.on) #quests{visibility:hidden}body.touch #btns [data-b=d]{font-size:13px}
+  body.touch #buff{top:52px;right:160px;font-size:13px;padding:2px 10px}
+}

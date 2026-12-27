@@ -241,7 +241,7 @@ function overlay(who, dt) {
   const bar = (x, y, p, c, w = u * .95) => { const h = Math.max(7, u * .16); cx.fillStyle = '#5b3566'; cx.beginPath(); cx.roundRect(x - w / 2 - 2, y - 2, w + 4, h + 4, h); cx.fill(); cx.fillStyle = c; cx.beginPath(); cx.roundRect(x - w / 2, y, Math.max(h, w * Math.min(1, p)), h, h); cx.fill(); };
   const bubble = (x, y, codes) => { const z = u * .62, w = codes.length * z + 8; cx.fillStyle = '#fff'; cx.beginPath(); cx.roundRect(x - w / 2, y - z - 4, w, z + 8, 9); cx.fill(); codes.forEach(([c, d], i) => { cx.globalAlpha = d ? .3 : 1; const im = small(c); if (im.complete) cx.drawImage(im, x - w / 2 + 4 + i * z, y - z, z, z); cx.globalAlpha = 1; if (d) { cx.strokeStyle = '#1c9a4b'; cx.lineWidth = 4; cx.beginPath(); const a = x - w / 2 + 4 + i * z; cx.moveTo(a + z * .25, y - z * .45); cx.lineTo(a + z * .45, y - z * .25); cx.lineTo(a + z * .8, y - z * .75); cx.stroke(); } }); };
   // Close camera: things that need attention beyond the edge show up at the edge.
-  const R = rect(), edge = (x, y) => { const m = 24, a = R.l + m, b = W - R.r - m, c = R.t + m, d = H - R.b - m, X = Math.max(a, Math.min(b, x)), Y = Math.max(c, Math.min(d, y)); return R.near && Math.hypot(X - x, Y - y) > 30 ? [X, Y, Math.atan2(y - Y, x - X)] : null; };
+  const R = rect(), edge = (x, y) => { const m = 24, a = R.l + m, b = W - R.r - m, c = R.t + m, d = H - R.b - m, X = Math.max(a, Math.min(b, x)), Y = Math.max(c, Math.min(d, y)); return R.near && (x < R.l - 6 || x > W - R.r + 6 || y < (R.t > 200 ? R.t - 14 : 6) || y > H - R.b + 14) ? [X, Y, Math.atan2(y - Y, x - X)] : null; };
   const mark = (x, y, s, c) => { const r = u * .24, e = s === '!' && edge(x, y); if (e) [x, y] = e; cx.fillStyle = c; cx.beginPath(); cx.arc(x, y + Math.sin(t * 7) * 3, r, 0, 7); cx.fill(); cx.fillStyle = '#fff'; cx.font = `600 ${r * 1.5}px Mali`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(s, x, y + 1 + Math.sin(t * 7) * 3); };
   const topOf = s => s.k === 'bay' ? .12 : s.k === 'plot' ? .45 : .7;   // height of the selection outline
   // Progress sits at the foot of the station. Where the foot is hidden (another counter right in front) or is the outline itself (car bays), it sits just inside the front edge.
@@ -416,8 +416,8 @@ function roomTick(dt) {
 }
 function rect() {
   const w = innerWidth, h = innerHeight, port = w <= 820 && h > w;
-  const near = screen === 'play' && document.body.classList.contains('touch') && Math.min(w, h) < 560 ? port ? 7.4 : 10 : 0;
-  if (screen === 'play' || screen === 'end') return port ? { near, l: 4, r: 4, t: 292, b: 165 } : document.body.classList.contains('touch') ? { near, l: 40, r: 196, t: h * .18, b: guideOn ? 66 : 10 } : { l: 14, r: 14, t: Math.min(104, h * .18), b: guideOn ? 112 : 58 };
+  const near = screen === 'play' && document.body.classList.contains('touch') && Math.min(w, h) < 560 ? port ? 7.4 : h < 330 ? 11.5 : 10 : 0;
+  if (screen === 'play' || screen === 'end') return port ? { near, l: 4, r: 4, t: 292, b: 165 } : document.body.classList.contains('touch') ? { near, l: 30, r: near ? 150 : 196, t: near ? 46 : h * .18, b: guideOn ? near ? 50 : 66 : 10 } : { l: 14, r: 14, t: Math.min(104, h * .18), b: guideOn ? 112 : 58 };
   const p = $(screen).offsetWidth; return port ? { l: 6, r: 6, t: 10, b: h * .67 } : { l: Math.min(p, w * .7) + 16, r: 16, t: 24, b: 24 };
 }
 function frame(ms) {
